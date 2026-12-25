@@ -3,6 +3,7 @@ const DynastyTutorial = (() => {
   const DISMISS_KEY = 'ballpark-dynasty-tut-dismissed-v1';
   const READ_KEY = 'ballpark-dynasty-tut-read-v1';
   let activeTab = 'quickstart';
+  const isEn = () => typeof I18n !== 'undefined' && I18n.isEn();
 
   const TABS = [
     ['quickstart', '🚀 5 分鐘上手'],
@@ -10,6 +11,14 @@ const DynastyTutorial = (() => {
     ['rules', '📋 名單與合約圖解'],
     ['tips', '🧠 攻略與卡關排解'],
     ['reference', '📖 完整規則與聲明'],
+  ];
+
+  const TABS_EN = [
+    ['quickstart', '🚀 5-Min Quickstart'],
+    ['season', '📅 Season Cycle'],
+    ['rules', '📋 Roster & QO Rules'],
+    ['tips', '🧠 Tips & FAQ'],
+    ['reference', '📖 Full Rules & Credits'],
   ];
 
   function readStorage(key) {
@@ -60,6 +69,53 @@ const DynastyTutorial = (() => {
     const hasFocus = own.some((p) => p.focusTeam === world.me);
     const trimmed = world.year !== 1995 || world.day > 20 || info.n <= 25;
     const advanced = world.year > startY || world.day > 0 || world.phase !== 'season';
+    if (isEn()) {
+      return [
+        {
+          id: 'owner',
+          done: read.has('owner') || view === 'owner' || view === 'staff',
+          title: '1. Review Owner Goals & Staff',
+          desc: 'Check whether Ownership prioritizes winning, youth playing time, or payroll control, then allocate department budgets.',
+          action: 'tut-go-owner',
+          label: 'View Owner Goals',
+        },
+        {
+          id: 'lineup',
+          done: read.has('lineup') || hasFocus || !!world.teams[world.me]?.fieldPlan,
+          title: '2. Set Lineup & Focus Players',
+          desc: 'Configure starters in Lineup / Pitching, or click any young core player to mark ★ Focus for priority reps.',
+          action: 'tut-go-field',
+          label: 'Set Starting Lineup',
+        },
+        {
+          id: 'trim',
+          done: trimmed,
+          title: world.year === 1995 ? '3. Complete Opening Cutdown (28 → 25)' : '3. Review Roster & Era Rules',
+          desc:
+            world.year === 1995
+              ? '1995 rosters must trim from 28 to 25 before May 15. Preview coach trim suggestions or option players manually.'
+              : 'Your ' + world.year + ' roster is ready. Click New Dynasty anytime to start in any historical season from 1995–2026.',
+          action: world.year === 1995 ? 'tut-go-trim' : 'tut-open-rules',
+          label: world.year === 1995 ? (trimmed ? 'Cutdown Done' : 'Preview Coach Trim') : 'View Era Rules',
+        },
+        {
+          id: 'advance',
+          done: advanced,
+          title: '4. Advance Calendar & Box Scores',
+          desc: 'Click +1 Day or +7 Days in the top-right to start playing, and follow standings & box scores under Season & Stats.',
+          action: 'tut-go-stand',
+          label: 'View Standings',
+        },
+        {
+          id: 'playbook',
+          done: read.has('rules') || read.has('season'),
+          title: '5. Master Rule 5 & Qualifying Offers',
+          desc: 'Take 2 minutes to learn 40-Man protection, DFA waivers, Rule 5, and real MLB 3-tier Qualifying Offer CBA rules.',
+          action: 'tut-open-rules',
+          label: 'Open Rules Guide',
+        },
+      ];
+    }
     return [
       {
         id: 'owner',
@@ -119,24 +175,45 @@ const DynastyTutorial = (() => {
     const steps = checklist(w);
     const doneCount = steps.filter((s) => s.done).length;
     const pct = Math.round((doneCount / steps.length) * 100);
+    const en = isEn();
 
     const html =
-      '<section id="tutOnboarding" class="tutBanner" aria-label="新手總經理上任引導">' +
+      '<section id="tutOnboarding" class="tutBanner" aria-label="' +
+      (en ? 'New GM Onboarding Guide' : '新手總經理上任引導') +
+      '">' +
       '<div class="tutBannerHead">' +
       '<div class="tutBannerTitle">' +
-      '<span class="tutEyebrow">GM ONBOARDING · 新任總經理上任清單</span>' +
-      '<h3>第一次玩職棒王朝？跟著這 5 步快速上手</h3>' +
-      '<p>你是球團總經理，負責名單升降、薪資合約、交易選秀與球團投資；日常調度與比賽模擬可放心交給教練團。</p>' +
+      '<span class="tutEyebrow">' +
+      (en ? 'GM ONBOARDING · New General Manager Checklist' : 'GM ONBOARDING · 新任總經理上任清單') +
+      '</span>' +
+      '<h3>' +
+      (en ? 'New to Ballpark Dynasty? Start with these 5 steps' : '第一次玩職棒王朝？跟著這 5 步快速上手') +
+      '</h3>' +
+      '<p>' +
+      (en
+        ? 'As General Manager, you control roster moves, contracts, trades, drafts, and club investments — your coaching staff handles daily lineups and game simulation.'
+        : '你是球團總經理，負責名單升降、薪資合約、交易選秀與球團投資；日常調度與比賽模擬可放心交給教練團。') +
+      '</p>' +
       '</div>' +
       '<div class="actions">' +
-      '<button type="button" class="go" data-tut="open-quickstart">開啟完整玩法教學</button>' +
+      '<button type="button" class="go" data-tut="open-quickstart">' +
+      (en ? 'Open Full Playbook' : '開啟完整玩法教學') +
+      '</button>' +
       '<button type="button" data-tut="dismiss">' +
-      (doneCount === steps.length ? '完成並收起' : '暫時收起') +
+      (en
+        ? doneCount === steps.length
+          ? 'Complete & Hide'
+          : 'Hide for Now'
+        : doneCount === steps.length
+          ? '完成並收起'
+          : '暫時收起') +
       '</button>' +
       '</div>' +
       '</div>' +
       '<div class="tutProgressRow">' +
-      '<span>上任進度：<b>' +
+      '<span>' +
+      (en ? 'Onboarding: ' : '上任進度：') +
+      '<b>' +
       doneCount +
       ' / ' +
       steps.length +
@@ -183,7 +260,113 @@ const DynastyTutorial = (() => {
     top.insertAdjacentHTML('beforeend', html);
   }
 
+  function tabContentEn(tabId) {
+    if (tabId === 'quickstart') {
+      return (
+        '<div class="tutPanel">' +
+        '<p class="tutLead"><strong>The Pitch:</strong> Take over any MLB franchise in any historical season from <b>1995 through 2026</b> (use <b>New Dynasty</b> anytime to switch year or club). You act as General Manager — deciding <b>who makes the Active & 40-Man roster, who to extend, trade, draft, or sign, and how to invest club funds</b> — while a pitch-by-pitch engine simulates every game across the league through the <b>2026 World Series Dynasty Finale</b>!</p>' +
+        '<h3>Your First 5 Minutes as GM</h3>' +
+        '<div class="tutCards">' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Step 1 | Pick Any Year & Club</b><span class="tutTag ivy">1995–2026</span></div><p>Open <b>New Dynasty</b> to begin in any season from 1995–2026 (28 teams in 1995–97; 30 teams from 1998–2026). Era-accurate league schedules, playoff formats, roster limits, and CBA rules apply automatically.</p></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Step 2 | Check Owner Goals & Staff</b><span class="tutTag ivy">Front Office</span></div><p>Visit <b>Front Office → Owner</b> to inspect your annual win-rank, youth, and payroll goals, then go to <b>Staff</b> to allocate your separate department fund across Coaching, Scouting, Farm, and Medical.</p></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Step 3 | Roster & Focus Players</b><span class="tutTag warn">Roster & Lineup</span></div><p>Click any player in <b>Roster</b> to view scouting radar, contracts, and actions. Mark key prospects as <b>★ Focus</b> for priority playing time. Starting in <b>1995</b>? Remember to trim from 28 to 25 before May 15.</p></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Step 4 | Advance to the 2026 Finale</b><span class="tutTag">Top-Right Sim</span></div><p>Click <b>+1 Day</b>, <b>+7 Days</b>, or <b>Sim to End</b>. The calendar pauses automatically for the Amateur Draft, Intl Signing, or roster alerts. Finishing the 2026 Postseason concludes your dynasty with a full career grade.</p></article>' +
+        '</div>' +
+        '<h3>5-Section Navigation Map</h3>' +
+        '<div class="tutTableWrap"><table class="tutTable"><thead><tr><th>Section</th><th>What\'s Inside</th><th>When You\'ll Use It</th></tr></thead><tbody>' +
+        '<tr><td><b>Roster & Lineup</b></td><td>Roster, Lineup, Pitching, Dev Report</td><td>Call-ups/options, 40-Man & Minors, rotations, offseason rating changes</td></tr>' +
+        '<tr><td><b>Transactions</b></td><td>Deals & Bids, Draft & Intl, League GMs, Expansion</td><td>Multi-player trades, FA bidding, June Draft, July Intl, 1997 Expansion</td></tr>' +
+        '<tr><td><b>Season & Stats</b></td><td>Standings, Stats, Postseason</td><td>Division races, game box scores, career WAR, live playoff dugout management</td></tr>' +
+        '<tr><td><b>Front Office</b></td><td>Owner, Staff, Inbox</td><td>Owner trust & goals, hiring coaches/directors, scout & promotion mail</td></tr>' +
+        '<tr><td><b>Legacy</b></td><td>History, Hall of Fame</td><td>Championship banners, Draft ROI, trade grades, Team Hall of Fame & retired numbers</td></tr>' +
+        '</tbody></table></div>' +
+        '<div class="tutJumpBar">' +
+        '<button type="button" class="go" data-tut="tut-go-owner">View Owner Goals</button>' +
+        '<button type="button" data-tut="tut-go-staff">Allocate Staff Fund</button>' +
+        '<button type="button" data-tut="tut-go-field">Set Starting Lineup</button>' +
+        '<button type="button" data-tut="tut-go-arms">Set Pitching Rotation</button>' +
+        '<button type="button" class="tutReopenLink" data-tut="show-banner">Show Onboarding Checklist on Main Screen</button>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    if (tabId === 'season') {
+      return (
+        '<div class="tutPanel">' +
+        '<p class="tutLead">Ballpark Dynasty spans <b>1995–2026</b>. Every year cycles through Opening Day, Mid-Season Acquisitions, the Trade Deadline, Postseason, and Winter Offseason — culminating in the <b>2026 World Series Dynasty Finale</b> (no 2027 historical data).</p>' +
+        '<div class="tutTimeline">' +
+        '<div class="tutPhase"><span class="tutMonth ivy">April · Open</span><div class="tutPhaseBody"><b>Opening Day Roster, Cutdowns & Strategy</b><p>Pick your club strategy (Win Now / Balanced / Rebuild). Active limits match MLB history: 1995 starts at 28 and trims to 25 by May 15; 1996–2019 is 25; 2020 is 30→28; 2021–2026 is 26. Other clubs begin waiving players on Day 5.</p></div></div>' +
+        '<div class="tutPhase"><span class="tutMonth">Jun–Jul · Draft</span><div class="tutPhaseBody"><b>Amateur Draft & International Amateur Signing</b><p>The calendar pauses with an action button to enter <b>Draft & Intl</b>. Players you personally draft or sign receive the <b>◆ My Pick</b> badge, giving them call-up priority plus automatic Rule 5 & contract expiration alerts.</p></div></div>' +
+        '<div class="tutPhase"><span class="tutMonth hot">Jul 31 · Limit</span><div class="tutPhaseBody"><b>Mid-Season Trade Deadline</b><p>Contenders can deal prospects for impact rentals; rebuilders can sell expiring veterans before July 31. Trades close in August and reopen in the offseason.</p></div></div>' +
+        '<div class="tutPhase"><span class="tutMonth">Sep 1 · Stretch</span><div class="tutPhaseBody"><b>September Call-Ups & 60-Day IL Check</b><p>Active rosters expand in September (up to 40 pre-2020; 28 from 2020+). Reminder: <b>60-Day IL players don\'t count on the 40-Man in-season, but must return before offseason</b> — open spots beforehand.</p></div></div>' +
+        '<div class="tutPhase"><span class="tutMonth hot">October · Play</span><div class="tutPhaseBody"><b>Postseason & Live Dugout Manager Mode</b><p>Playoff brackets and Wild Card rules adapt to each era. Use Quick Sim, or launch <b>Manage Live</b> (pitch-by-pitch or key moments) to call pinch hitters, pitching changes, bunts, steals, and defensive shifts!</p></div></div>' +
+        '<div class="tutPhase"><span class="tutMonth gold">Winter · Hot Stove</span><div class="tutPhaseBody"><b>6 Core Offseason Steps (2026 Concludes Directly)</b><p>① Review <b>Dev Report</b> & <b>Owner Grade</b> → ② Vote on <b>Team Hall of Fame</b> → ③ Handle <b>Arb, Extensions, Non-Tenders & QO / Type A-B</b> → ④ Protect prospects on the <b>Rule 5</b> tab → ⑤ Bid in <b>Free Agency / Intl Pros</b> → ⑥ Complete the 3-round <b>1997 Expansion Draft</b> (if applicable) → Advance to next season. Finishing the <b>2026 Postseason</b> concludes your dynasty immediately.</p></div></div>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    if (tabId === 'rules') {
+      return (
+        '<div class="tutPanel">' +
+        '<p class="tutLead">Baseball front-office rules made clear: 6 everyday roster mechanics plus the complete era-accurate MLB Free Agent Compensation & Qualifying Offer (QO) CBA breakdown.</p>' +
+        '<div class="tutCards">' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Active vs 40-Man vs Minors</b><span class="tutTag ivy">3 Roster Tiers</span></div><ul><li><b>Active Roster (25/26)</b>: Players eligible to appear in MLB games today.</li><li><b>40-Man Roster (Active + Minors)</b>: Protected club assets safe from the Rule 5 Draft.</li><li><b>Minor Leagues (AAA–Rk)</b>: Off the 40-man for development, but exposed to Rule 5 once eligible.</li></ul></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Option vs DFA Waivers</b><span class="tutTag warn">Key Distinction</span></div><ul><li><b>Option to Minors</b>: Moves off Active while <b>keeping the 40-Man spot</b>. Spending <b>20+ cumulative days</b> optioned uses 1 option year. 5+ yr vets can refuse options.</li><li><b>DFA (Designate for Assignment)</b>: <b>Frees a 40-Man spot immediately!</b> Confirm waivers (or click Quick Waive); unclaimed players outright to Minors or elect FA.</li></ul></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Injured List (10/15-Day vs 60-Day)</b><span class="tutTag">Roster Slots</span></div><ul><li>All IL players are <b>exempt from the Active limit</b> until activated.</li><li><b>60-Day IL also frees a 40-Man spot</b> during the season, but you must clear 40-Man room when they return at season end.</li></ul></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Service Time, Arb & Early Extensions</b><span class="tutTag">Contracts</span></div><ul><li><b>Service 2.100</b> = 2 years + 100 days (<b>172 days = 1 year</b>). Typically Arbitration at 3 yrs and Free Agency at 6 yrs.</li><li><b>Early-Bird Extensions</b>: Click young prospects or pre-arb stars to lock in long-term deals with Club Options at a major discount.</li></ul></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Rule 5 Draft</b><span class="tutTag warn">Winter Check</span></div><ul><li>Prospects signed 4–5+ years ago who remain off the 40-Man appear on the <b>Rule 5</b> tab.</li><li>Add keepers to the 40-Man before advancing — or poach unprotected gems from rival farms (Rule 5 picks must stay active for 90+ days).</li></ul></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>★ Focus vs ◆ My Pick</b><span class="tutTag ivy">Player Dev</span></div><ul><li><b>★ Focus</b>: Manually toggled; coaches prioritize this player for starts/reps at their current level.</li><li><b>◆ My Pick</b>: Players you personally drafted, signed internationally, or tagged in trades — prioritized for auto-callups with retention alerts.</li></ul></article>' +
+        '</div>' +
+        '<h3>Real MLB Free Agent Compensation & Qualifying Offer (QO) Rules by Era</h3>' +
+        '<div class="tutTableWrap"><table class="tutTable"><thead><tr><th>Era & Club Tier</th><th>Former Club Compensation</th><th>Signing Club Penalty</th></tr></thead><tbody>' +
+        '<tr><td><b>1995–2011 · Type A</b></td><td>Signing club\'s 1st Rd (top-15 protected → 2nd Rd) + <b>Comp Round A</b></td><td>Transfers next year\'s 1st Rd (or 2nd Rd) to former club</td></tr>' +
+        '<tr><td><b>1995–2011 · Type B</b></td><td>Receives <b>Comp Round A</b> pick</td><td><b>Zero draft pick penalty</b></td></tr>' +
+        '<tr><td><b>2012–2016 · Original QO</b></td><td>All clubs receive <b>Comp Round A</b> pick (repeatable)</td><td>Forfeits 1st Rd pick (top-10 protected → 2nd Rd)</td></tr>' +
+        '<tr><td><b>2017–2026 · Revenue-Sharing Club</b><br><small>(Small-market / revenue-sharing recipient; once per career)</small></td><td>Deal <b>≥ $50M</b>: <b>Comp Round A (After Rd 1)</b><br>Deal <b>&lt; $50M</b>: <b>Comp Round B (After Rd 2)</b></td><td>1st Rd protected; forfeits <b>3rd-highest (Rd 3)</b> pick, <b>no intl pool loss</b></td></tr>' +
+        '<tr><td><b>2017–2026 · Standard Club</b><br><small>(Under CBT line, non-revenue-sharing)</small></td><td>Receives <b>Comp Round B (After Rd 2)</b></td><td>1st Rd protected; forfeits <b>2nd-highest (Rd 2)</b> pick + <b>$500,000</b> intl bonus pool</td></tr>' +
+        '<tr><td><b>2017–2026 · CBT Luxury-Tax Payer</b><br><small>(Payroll at or above CBT threshold)</small></td><td>Receives <b>Round 4 Comp</b> pick</td><td>1st Rd protected; forfeits <b>2nd & 5th-highest (Rd 2 & 5)</b> picks + <b>$1,000,000</b> intl bonus pool</td></tr>' +
+        '</tbody></table></div>' +
+        '</div>'
+      );
+    }
+
+    if (tabId === 'tips') {
+      return (
+        '<div class="tutPanel">' +
+        '<p class="tutLead">Blocked from advancing the calendar, or looking for an edge against AI GMs? Here are instant fixes for the 5 most common roadblocks plus veteran dynasty tactics.</p>' +
+        '<h3>5-Second Troubleshooting (FAQ)</h3>' +
+        '<div class="tutFaq">' +
+        '<details open><summary>Q1: Why is "+1 Day / Sim to End" blocked with "Active Roster Over Limit" or "Below 24"?</summary><p>Your active roster must be between <b>24 and the season cap (25 or 26; pitcher cap applies from 2022+)</b>. After IL returns, option bench depth or click <b>Preview Coach Trim</b> on the banner. If short on players, click <b>Auto-Fill Roster</b>.</p></details>' +
+        '<details><summary>Q2: It says "40-Man + 60-Day IL exceeds 40" at season end — how do I fix it?</summary><p>60-Day IL players don\'t use 40-Man slots in-season, but must be reinstated before winter. Open the <b>40-Man</b> tab and <b>DFA</b> or <b>Quick Waive</b> fringe players (optioning to minors does NOT open a 40-Man slot).</p></details>' +
+        '<details><summary>Q3: Blocked by "Pending DFA" or "Calendar Paused for Draft / Signing"?</summary><p>① <b>Pending DFA</b>: Open <b>Roster → Waivers</b> and click <b>Quick Waive All DFA</b>.<br>② <b>Draft / Intl Pause</b>: Click the green header button to enter <b>Draft & Intl</b>; you can pick manually or let scouts auto-complete.</p></details>' +
+        '<details><summary>Q4: Why can\'t I option a veteran down to the Minors?</summary><p>Players with <b>5.000+ years of service time</b> can refuse options, and players with <b>0 option years left</b> must clear waivers first. Keep them active, trade them, or use DFA/Waivers.</p></details>' +
+        '<details><summary>Q5: Where are saves stored? How do I move to another device?</summary><p>Every confirmed move auto-saves locally in your browser (<b>IndexedDB</b>) — nothing is uploaded to any server. Click <b>Export Save</b> to download a portable <code>.gm</code> file and <b>Import Save</b> on any other browser or device.</p></details>' +
+        '</div>' +
+        '<h3>Veteran GM Strategies</h3>' +
+        '<div class="tutCards">' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Tip 1 | Lock Up 22-Year-Old Cores Early</b><span class="tutTag ivy">Surplus Value</span></div><p>Offer 7–10 year early-bird extensions with Club Options while high-ceiling prospects are still in AAA or pre-arb (0–2 yrs service) to buy out prime FA years at huge savings.</p></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Tip 2 | Max Out Medical & Farm Funding</b><span class="tutTag">Staff ROI</span></div><p>Your staff & department fund is completely separate from player payroll. Pushing <b>Medical</b> (fewer/shorter IL stints) and <b>Farm / Scouting</b> above baseline delivers massive long-term value.</p></article>' +
+        '<article class="tutCard"><div class="tutCardHead"><b>Tip 3 | Exploit the 2017+ 3-Tier QO System</b><span class="tutTag">CBA Edge</span></div><p>Revenue-Sharing clubs can tag departing $50M+ stars with a QO to collect a Comp Round A pick, while CBT payers face Rd 2 + Rd 5 + $1M intl pool penalties when signing QO free agents — weigh the cost before bidding!</p></article>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="tutPanel">' +
+      '<div class="tutDisclaimer"><b>Unofficial Open-Source Fan Project & Data Credits:</b> Ballpark Dynasty is a free, ad-free, non-commercial personal baseball simulation & educational project unaffiliated with Major League Baseball (MLB), the MLBPA, or any professional club. All team names, historical records, and rule frameworks belong to their respective owners.<br>• Historical Player & Position Data: SABR Lahman Baseball Database (CC BY-SA 3.0) & Chadwick Bureau Register (ODC-By).<br>• Header Ballpark Photo: Wikimedia Commons "Dodger Stadium Field" by Jesuiseduardo (CC BY-SA 4.0).<br>• Web Fonts: Inter & Barlow Condensed (SIL Open Font License 1.1).</div>' +
+      '<h3>Complete Rules & Simulation Boundaries</h3>' +
+      '<p>Supports selectable starting seasons from <b>1995–2026</b> (28 teams in 1995–97; 30 teams from 1998 onward, with the 3-round Expansion Draft in the 1997 offseason). Every dynasty concludes cleanly after the <b>2026 World Series Finale</b> (no 2027 historical data).</p>' +
+      '<p>Season lengths follow MLB history: 144 games in 1995, 60 games in 2020, and 162 games in all other seasons. Interleague play begins in 1997; Houston moves to the AL West in 2013; both leagues use the DH. Postseason seeding, Wild Card formats, and home-field splits match each era.</p>' +
+      '<p>Option years track cumulative days optioned (20+ days consumes 1 option year), with standard 10-day recall cooldowns (15 days for pitchers from 2022+). DFA windows are 10 days pre-2017 and 7 days from 2017+; waivers resolve in 2 sim days. Free agent compensation models real MLB CBA history: 1995–2011 Type A/B, 2012–2016 QO, and 2017–2026 3-tier QO (with $50M threshold, Rd 1/2/4 comp picks, and intl bonus pool deductions). All progress stays 100% local in your browser.</p>' +
+      '</div>'
+    );
+  }
+
   function tabContent(tabId) {
+    if (isEn()) return tabContentEn(tabId);
     if (tabId === 'quickstart') {
       return (
         '<div class="tutPanel">' +
@@ -291,22 +474,31 @@ const DynastyTutorial = (() => {
   function renderModal(tabId) {
     activeTab = tabId || activeTab || 'quickstart';
     markRead(activeTab);
+    const en = isEn();
+    const tabs = en ? TABS_EN : TABS;
     const tabsHtml =
-      '<div class="tutTabs" role="tablist" aria-label="玩法教學章節">' +
-      TABS.map(
-        ([id, label]) =>
-          '<button type="button" class="tutTab' +
-          (id === activeTab ? ' active' : '') +
-          '" role="tab" aria-selected="' +
-          (id === activeTab) +
-          '" data-tut="tab-' +
-          id +
-          '">' +
-          esc(label) +
-          '</button>',
-      ).join('') +
+      '<div class="tutTabs" role="tablist" aria-label="' +
+      (en ? 'Playbook chapters' : '玩法教學章節') +
+      '">' +
+      tabs
+        .map(
+          ([id, label]) =>
+            '<button type="button" class="tutTab' +
+            (id === activeTab ? ' active' : '') +
+            '" role="tab" aria-selected="' +
+            (id === activeTab) +
+            '" data-tut="tab-' +
+            id +
+            '">' +
+            esc(label) +
+            '</button>',
+        )
+        .join('') +
       '</div>';
-    modal('職棒王朝｜總經理玩法教學與規則手冊', tabsHtml + tabContent(activeTab));
+    modal(
+      en ? 'Ballpark Dynasty | GM Playbook & Rules Guide' : '職棒王朝｜總經理玩法教學與規則手冊',
+      tabsHtml + tabContent(activeTab),
+    );
   }
 
   function open(tabId = 'quickstart') {
@@ -342,7 +534,13 @@ const DynastyTutorial = (() => {
       return;
     }
     if (typeof w === 'undefined' || !w) {
-      problem(Error('請先在開始畫面選擇既有存檔，或選擇球團開啟新王朝後再使用快速跳轉。'));
+      problem(
+        Error(
+          isEn()
+            ? 'Please load a saved dynasty or pick a club on the Start Screen before using quick-jump links.'
+            : '請先在開始畫面選擇既有存檔，或選擇球團開啟新王朝後再使用快速跳轉。',
+        ),
+      );
       return;
     }
     if (action === 'tut-go-owner') {
@@ -408,6 +606,6 @@ const DynastyTutorial = (() => {
     }
   }
 
-  return { open, renderBanner, checklist, TABS, tabContent };
+  return { open, renderBanner, checklist, TABS, TABS_EN, tabContent };
 })();
 if (typeof module === 'object') module.exports = DynastyTutorial;

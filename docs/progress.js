@@ -12,7 +12,7 @@ const Progress = (() => {
     $('progressText').textContent = label;
   };
   const stamp = (m) =>
-    new Date(m.at).toLocaleString('zh-TW', {
+    new Date(m.at).toLocaleString(typeof I18n !== 'undefined' && I18n.isEn() ? 'en-US' : 'zh-TW', {
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
@@ -194,17 +194,8 @@ const Progress = (() => {
       modal('尚有未儲存的進度', '<p>請先關閉視窗並按「立即儲存」。若無法儲存，請先匯出備份再重新載入。</p>' + cancel);
       return;
     }
-    const milestones = {
-      1995: '（28 隊經典開局）',
-      1998: '（30 隊擴編元年）',
-      2001: '（一朗／普侯斯菜鳥年）',
-      2012: '（合格報價元年）',
-      2017: '（新版 QO 三級制）',
-      2020: '（60 場縮水球季）',
-      2026: '（最新陣容・單季最終章）',
-    };
     const yearOpts = [];
-    for (let y = 1995; y <= 2026; y++) yearOpts.push([y, y + ' 年' + (milestones[y] || '')]);
+    for (let y = 1995; y <= 2026; y++) yearOpts.push([y, y + ' 年']);
     const defaultYear = Math.min(2026, Math.max(1995, w?.startYear || 1995));
     const initialTeams = eraTeamList(defaultYear);
     modal(
@@ -220,7 +211,7 @@ const Progress = (() => {
         sel(initialTeams, 'team') +
         '</label>' +
         '<label class="saveField">存檔名稱（選填）' +
-        '<input id="saveName" maxlength="30" placeholder="例如：2026 道奇衛冕計畫" autocomplete="off"></label>' +
+        '<input id="saveName" maxlength="30" placeholder="例如：2026 爭冠計畫" autocomplete="off"></label>' +
         '<div class="actions">' +
         btn('restart', '建立並開始遊戲', 'go') +
         cancel +
@@ -338,25 +329,9 @@ const Progress = (() => {
     } catch (e) {
       listErr = message(e);
     }
-    const milestones = {
-      1995: '（28 隊經典開局）',
-      1998: '（30 隊擴編元年）',
-      2001: '（一朗／普侯斯菜鳥年）',
-      2012: '（合格報價元年）',
-      2017: '（新版 QO 三級制）',
-      2020: '（60 場縮水球季）',
-      2026: '（最新陣容・單季最終章）',
-    };
-    const quickYears = [
-      [1995, '1995 經典'],
-      [1998, '1998 擴編'],
-      [2001, '2001 一朗'],
-      [2012, '2012 QO 元年'],
-      [2017, '2017 三級制'],
-      [2026, '2026 最新名單'],
-    ];
+    const quickYears = [1995, 1998, 2005, 2012, 2017, 2026];
     const yearOpts = [];
-    for (let y = 1995; y <= 2026; y++) yearOpts.push([y, y + ' 年' + (milestones[y] || '')]);
+    for (let y = 1995; y <= 2026; y++) yearOpts.push([y, y + ' 年']);
     const defaultYear = 1995;
     const teamsList = eraTeamList(defaultYear);
     const saveCards = listErr
@@ -402,8 +377,8 @@ const Progress = (() => {
       '<div class="head">NEW DYNASTY</div>' +
       '<h3>開啟新王朝</h3>' +
       '<p>自選歷史年份與你要接管的球團（模擬至 2026 球季世界大賽落幕完結）。</p>' +
-      '<div class="lobbyChips" role="group" aria-label="快速選擇熱門年份">' +
-      quickYears.map(([y, txt]) => '<button type="button" class="' + (y === defaultYear ? 'active' : '') + '" data-c="lobbyYear-' + y + '">' + esc(txt) + '</button>').join('') +
+      '<div class="lobbyChips" role="group" aria-label="快速選擇年份">' +
+      quickYears.map((y) => '<button type="button" class="' + (y === defaultYear ? 'active' : '') + '" data-c="lobbyYear-' + y + '">' + y + '</button>').join('') +
       '</div>' +
       '<label class="saveField">開局年份（1995–2026）' +
       sel(yearOpts, 'lobbyYear') +
