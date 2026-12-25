@@ -260,6 +260,11 @@ function cmd(k){
  if(k.startsWith('f-'))return Front.command(k);
  if(k.startsWith('hof-'))return HallUI.command(k.slice(4));
  if(k==='saveList')return Progress.menu();
+ if(k==='lobbyStart')return Progress.lobbyStart();
+ if(k==='lobbyRefresh')return Progress.lobby();
+ if(k==='lobbyResumeCurrent'){if(w){showGame();window.scrollTo(0,0)}return}
+ if(k.startsWith('lobbyYear-'))return Progress.lobbySetYear(Number(k.slice(10)));
+ if(k.startsWith('lobbyLoad-'))return Progress.lobbyLoad(k.slice(10));
  if(k==='newSave')return Progress.newGame(true);
  if(k==='restart')return Progress.create();
  if(k.startsWith('deleteSave-'))return Progress.confirmDelete(k.slice(11));

@@ -22,7 +22,8 @@ async function loadStartYear(year){
 }
 function showGame(){
   document.body.classList.remove('starting');
-  $('launch').hidden=true
+  $('launch').hidden=true;
+  $('launch').classList.remove('lobbyReady')
 }
 async function startLeague(){
   const status=document.getElementById('progress'),hint=document.getElementById('hint');
@@ -43,17 +44,15 @@ async function startLeague(){
     }));
     if(total!==5694||Object.keys(meta.teams).length!==28)throw Error('開季資料不完整');
     d={...meta,players:parts.flat(),intake:{},classes:{},starts:{}};
-    status.textContent='正在接續最近進度…';
-    w=location.search==='?layout-test=1'?O.start(d):await Progress.resume();
-    if(!w)return;
-    O.validate(w);
-    const honors = !w.dismissed && new URLSearchParams(location.search).get('view') === 'honors';
-    if(ended())view='finale';
-    else if(october())view='october';
-    if(honors) Front.openHonors();
-    render();
-    showGame();
-    if(honors) $('orgview').scrollIntoView({block:'start'})
+    if(location.search==='?layout-test=1'){
+      w=O.start(d);
+      O.validate(w);
+      render();
+      showGame();
+      return
+    }
+    status.textContent='正在讀取本機存檔清單…';
+    await Progress.lobby()
   } catch(err){
     status.dataset.failed='true';
     status.textContent='無法啟動王朝模式';

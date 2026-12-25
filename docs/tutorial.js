@@ -331,12 +331,18 @@ const DynastyTutorial = (() => {
     if (action === 'show-banner') {
       setDismissed(false);
       close();
-      view = 'roster';
-      render();
+      if (typeof w !== 'undefined' && w) {
+        view = 'roster';
+        render();
+      }
       return;
     }
     if (action === 'tut-open-rules') {
       open('rules');
+      return;
+    }
+    if (typeof w === 'undefined' || !w) {
+      problem(Error('請先在開始畫面選擇既有存檔，或選擇球團開啟新王朝後再使用快速跳轉。'));
       return;
     }
     if (action === 'tut-go-owner') {
