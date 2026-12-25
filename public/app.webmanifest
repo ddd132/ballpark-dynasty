@@ -1,0 +1,23 @@
+{
+  "name": "1995 職棒王朝｜總經理辦公室",
+  "short_name": "職棒王朝 GM",
+  "description": "純前端離線運行的 1995 歷史開局職棒總經理模擬遊戲：管理 40 人名單、薪資預算、農場養成、選秀、交易、自由市場、季後賽與隊史名人堂。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#0f2236",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+#progressLine {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 7px 12px 7px 14px;
+  margin-bottom: 10px;
+  color: var(--ink-2);
+  gap: 8px;
+  box-shadow: var(--shadow-xs);
+}
+
+#progressLine[data-state="bad"] {
+  background: var(--crimson-soft);
+  color: var(--crimson-dark);
+  border-color: var(--crimson-border);
+}
+
+#progressLine[data-state="busy"] {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border-color: var(--amber-border);
+}
+
+#progressText {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#progressText::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--ivy);
+  box-shadow: 0 0 0 3px rgba(20, 108, 83, 0.16);
+}
+
+#progressLine[data-state="bad"] #progressText::before {
+  background: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(175, 48, 37, 0.16);
+}
+
+#progressLine[data-state="busy"] #progressText::before {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgba(198, 146, 54, 0.22);
+}
+
+#progressLine button {
+  padding: 5.5px 11px;
+  font-size: 12.5px;
+}
+
+#progressLine #saveNow {
+  background: var(--ivy-soft);
+  color: var(--ivy-dark);
+  border-color: var(--ivy-border);
+  box-shadow: none;
+}
+
+#progressLine #saveNow:hover:not(:disabled) {
+  background: #d5ede4;
+  border-color: #8cc9b3;
+  color: #093d2f;
+  transform: none;
+  box-shadow: none;
+}
+
+.saveEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.saveEntry small {
+  margin-top: 4px;
+  display: block;
+}
+
+.saveEntry button {
+  flex-shrink: 0;
+}
+
+.saveEntry > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saveButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.saveButtons strong,
+.saveNotice {
+  color: var(--ivy-dark);
+}
+
+.saveNotice {
+  background: var(--ivy-soft);
+  border: 1px solid var(--ivy-border);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+
+button.deleteSave {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  border-color: var(--crimson-border);
+  box-shadow: none;
+}
+
+button.deleteSave:hover:not(:disabled) {
+  background: #fbe1de;
+  color: var(--crimson-dark);
+}
+
+button.confirmRemoval {
+  background: var(--crimson);
+  color: #ffffff;
+  border-color: var(--crimson);
+}
+
+button.confirmRemoval:hover:not(:disabled) {
+  background: var(--crimson-dark);
+  border-color: var(--crimson-dark);
+}
+
+.saveField {
+  display: block;
+}
+
+@media (max-width: 740px) {
+  #progressLine {
+    padding: 8px 11px;
+  }
+  #progressLine .actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #progressText {
+    font-size: 12.5px;
+  }
+  .saveEntry {
+    flex-wrap: wrap;
+  }
+  .saveButtons {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .saveButtons button {
+    min-width: 76px;
+  }
+  .saveTools button {
+    padding-inline: 8px;
+  }
+  #controls {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
