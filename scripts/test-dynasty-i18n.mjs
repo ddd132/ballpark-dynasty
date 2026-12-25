@@ -27,7 +27,9 @@ assert(headerMatch, 'index.html must contain <header>');
 const langIdx = headerMatch[0].indexOf('id="langToggle"');
 const controlsIdx = headerMatch[0].indexOf('id="controls"');
 assert(langIdx >= 0 && controlsIdx >= 0 && langIdx < controlsIdx, '#langToggle must sit outside #controls so it remains visible on Start Screen');
-console.log('✓ index.html bilingual wiring verified');
+const loadInput = html.match(/<input[^>]+id="load"[^>]*>/);
+assert(loadInput && !/\baccept=/i.test(loadInput[0]), '#load file input must omit accept attribute so iOS Files allows selecting .gm saves');
+console.log('✓ index.html bilingual & iOS .gm file import wiring verified');
 
 // 3. Verify I18n core engine & idiomatic English translations
 const I18n = require(path.join(DOCS, 'i18n.js'));

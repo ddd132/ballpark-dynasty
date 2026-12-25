@@ -31,7 +31,7 @@ const DynastyStore = (() => {
         if (error) reject(error);
         else resolve(result);
       };
-      const timer = setTimeout(() => finish(timeout()), 15000);
+      const timer = setTimeout(() => finish(timeout()), 45000);
       const guard = (fn) => () => {
         if (done) return;
         try {
@@ -110,7 +110,7 @@ const DynastyStore = (() => {
       return await Promise.race([
         new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer(),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(timeout()), 15000);
+          timer = setTimeout(() => reject(timeout()), 30000);
         }),
       ]);
     } finally {
@@ -289,7 +289,8 @@ const DynastyStore = (() => {
   // Split only at JSON member boundaries. JSON.parse still validates each
   // member, including escaped quotes and nested structures inside box scores.
   async function readFile(file) {
-    const zip = new Uint8Array(await file.slice(0, 1).arrayBuffer())[0] === 31;
+    const magic = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const zip = magic.length >= 2 && magic[0] === 31 && magic[1] === 139;
     if (zip && typeof DecompressionStream !== 'function') throw Error('請用支援 gzip 的新版瀏覽器開啟。');
     const source = file.stream();
     const reader = (zip ? source.pipeThrough(new DecompressionStream('gzip')) : source).getReader();
