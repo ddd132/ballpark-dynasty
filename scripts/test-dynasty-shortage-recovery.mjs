@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import * as Season from '../public/season.js';
+import * as Season from '../docs/season.js';
 
-const source = f => fs.readFileSync(new URL('../public/' + f + '.js', import.meta.url), 'utf8');
+const source = f => fs.readFileSync(new URL('../docs/' + f + '.js', import.meta.url), 'utf8');
 const O = vm.runInNewContext(
  source('exchange') + '\n' + source('negotiations') + '\n' +
  source('office').replace('return {M,E,N,contract', 'return {registerForGame,priority,M,E,N,contract') + '\nOffice',

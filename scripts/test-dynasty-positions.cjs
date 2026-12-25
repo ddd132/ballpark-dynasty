@@ -1,12 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
-const root = '../public/';
+const root = '../docs/';
 const O = require(root+'office.js'), D = require(root+'career.js');
 const S = global.Season = require(root+'season.js');
 const { history } = require(root+'data/positions.js');
 const { configureDefense } = require(root+'positions.js');
-const { canField, fieldingSkill } = require('../public/engine/fielding.js');
-const { POSITIONS } = require('../public/engine/model.js');
+const { canField, fieldingSkill } = require('../docs/engine/fielding.js');
+const { POSITIONS } = require('../docs/engine/model.js');
 const { counts, columns, ...d } = require(root+'data/league.json');
 d.players = counts.flatMap((_,i) => require(root+'data/players-'+i+'.json').map(row =>
   Array.isArray(row) ? Object.fromEntries(columns.map((k,j)=>[k,row[j]])) : row));

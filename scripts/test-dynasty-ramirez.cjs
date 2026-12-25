@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const A = require('../public/amateur.js');
-const classes = Object.assign({}, ...[2007,2009,2011].map(y=>require('../public/data/class-'+y+'.json')));
+const A = require('../docs/amateur.js');
+const classes = Object.assign({}, ...[2007,2009,2011].map(y=>require('../docs/data/class-'+y+'.json')));
 const id = 608070;
 const hits = (w)=>A.pool(w,{classes},'intl').filter(p=>p.id===id);
 const world = {year:2009,seed:27,ps:[],recruit:{cap:3200000}};

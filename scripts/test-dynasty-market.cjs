@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
-const Market=require('../public/market'),D=require('../public/career');
-const {columns,model}=require('../public/data/league.json');
-const row=require('../public/data/players-0.json')[1];
+const Market=require('../docs/market'),D=require('../docs/career');
+const {columns,model}=require('../docs/data/league.json');
+const row=require('../docs/data/players-0.json')[1];
 const batter=Object.fromEntries(columns.map((k,i)=>[k,row[i]]));
 const fake=(a,b)=>({byTeam:{A:{stats:{1:a}},B:{stats:{1:b}}}});
 const H={warFor:()=>((id,n)=>({total:n}))};

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import * as Season from '../public/season.js';
-import O from '../public/office.js';
+import * as Season from '../docs/season.js';
+import O from '../docs/office.js';
 globalThis.Season=Season;
 const teams=Object.fromEntries(Season.teams.map(t=>[t,t]));
 const teamPay=Object.fromEntries(Season.teams.map(t=>[t,60000000]));

@@ -1,10 +1,10 @@
-import * as S from '../public/season.js'
+import * as S from '../docs/season.js'
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url)
-const O=require('../public/office'), D=require('../public/career'),{columns,counts,...meta}=require('../public/data/league.json')
-require('../public/development').load(require('../public/data/talent.json'))
-require('../public/prospects').load(require('../public/data/ranks.json'))
-const d={...meta,players:counts.flatMap((n,i)=>require('../public/data/players-'+i+'.json').map(row=>!Array.isArray(row)?row:Object.fromEntries(columns.map((k,j)=>[k,row[j]]))))}
+const O=require('../docs/office'), D=require('../docs/career'),{columns,counts,...meta}=require('../docs/data/league.json')
+require('../docs/development').load(require('../docs/data/talent.json'))
+require('../docs/prospects').load(require('../docs/data/ranks.json'))
+const d={...meta,players:counts.flatMap((n,i)=>require('../docs/data/players-'+i+'.json').map(row=>!Array.isArray(row)?row:Object.fromEntries(columns.map((k,j)=>[k,row[j]]))))}
 
 import assert from 'node:assert/strict'
 global.Season=S

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize and audit ?v= cache-busting query strings across public/."""
+"""Synchronize and audit ?v= cache-busting query strings across docs/."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ROOT / "public"
+PUBLIC = ROOT / "docs"
 
 VERSIONED_REF_RE = re.compile(
     r"""(?P<quote>["'])"""
@@ -162,7 +162,7 @@ def analyze_and_converge() -> tuple[dict[Path, str], dict]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit and sync ?v= content hashes across public/.")
+    parser = argparse.ArgumentParser(description="Audit and sync ?v= content hashes across docs/.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--apply", action="store_true")

@@ -1,7 +1,7 @@
 // Run with Node 22.13+ from the repository root.
 'use strict';
 const assert=require('node:assert/strict');
-const root=__dirname+'/../public/';
+const root=__dirname+'/../docs/';
 const O=require(root+'office.js'),league=require(root+'data/league.json');
 const d={...league,players:league.counts.flatMap((_,i)=>require(root+'data/players-'+i+'.json')).map(r=>Array.isArray(r)?Object.fromEntries(league.columns.map((k,i)=>[k,r[i]])):r)};
 global.Season=require(root+'season.js');

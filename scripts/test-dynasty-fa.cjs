@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const O=require('../public/office.js');
+const O=require('../docs/office.js');
 const w={year:2026,day:0,phase:'season',me:'LAN'};
 const p={t:'LAN',s:'A',years:1,sv:860,active:0,md:0};
 const pending=(player={},world={})=>O.pendingFA({...w,...world},{...p,...player});

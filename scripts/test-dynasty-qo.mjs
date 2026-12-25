@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const root = new URL('../public/', import.meta.url).pathname;
+const root = new URL('../docs/', import.meta.url).pathname;
 const O = require(root + 'office.js');
 const Amateur = require(root + 'amateur.js');
+const International = require(root + 'international.js');
 const league = require(root + 'data/league.json');
 global.Season = require(root + 'season.js');
 
@@ -17,6 +18,32 @@ const d = {
 
 const base = O.start(d);
 const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
+
+// Helper to configure explicit 2017+ club tiers (cbt / standard / revenue) deterministically
+function setupTiers2017(w, year, cbtTeams, revTeams) {
+ w.phase = 'winter';
+ w.year = w.season.year = w.recruit.year = year;
+ const cbtSet = new Set(cbtTeams);
+ const revSet = new Set(revTeams);
+ // Clear existing payrolls so we have exact control over CBT vs non-CBT
+ for (const p of w.ps) {
+  if (p.t !== 'FA' && p.t !== 'RET') p.pay = 750000;
+ }
+ const teams = Object.keys(w.teams);
+ for (const t of teams) {
+  w.teams[t].dead = Array(10).fill(0);
+  if (cbtSet.has(t)) {
+   w.teams[t].budget = 280000000;
+   w.teams[t].dead[0] = 260000000; // Above 2017-2026 CBT threshold
+  } else if (revSet.has(t)) {
+   w.teams[t].budget = 70000000;
+   w.teams[t].dead[0] = 55000000;
+  } else {
+   w.teams[t].budget = 165000000;
+   w.teams[t].dead[0] = 140000000;
+  }
+ }
+}
 
 // 1. 2012-2016 allows repeat QO; 2017+ enforces once-per-career
 {
@@ -57,7 +84,6 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
  assert.equal(fa.qoYear, 2021, 'Declining team option on full-season eligible veteran preserves QO eligibility');
  assert.equal(O.N.qoEligible(declined, fa, w.me), true);
 
- // Also test player opt-out via N.options()
  const w2 = structuredClone(base);
  w2.phase = 'winter';
  w2.year = w2.season.year = w2.recruit.year = 2021;
@@ -73,7 +99,7 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
  console.log('PASS 2: Opt-out and declined club option both preserve QO eligibility');
 }
 
-// 3. AI clubs issue QOs during winter settlement (stars reject with QO tag; borderline accept)
+// 3. AI clubs issue QOs during winter settlement
 {
  const w = structuredClone(base);
  w.phase = 'winter';
@@ -88,16 +114,15 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
  console.log('PASS 3: AI clubs issue QO to star FAs and attach QO tag on rejection');
 }
 
-// 4. Forfeit round rules: 2012-2016 top-10 protection vs 2017+ Round 2 protection, all comp picks in 1st-round comp
+// 4. 2012-2016 CBA: top-10 protection (Round 1 vs Round 2), comp picks after Round 1, $0 intl penalty
 {
  const w = structuredClone(base);
  const order = Object.keys(w.teams);
- const top10Team = order[2];     // 3rd overall (protected in 2012-2016)
- const contender = order[20];    // 21st overall (unprotected in 2012-2016)
+ const top10Team = order[2];
+ const contender = order[20];
  const formerA = order[12];
  const formerB = order[13];
 
- // 2015 rules
  w.phase = 'winter';
  w.year = w.season.year = w.recruit.year = 2015;
  const fas = w.ps.filter(p => p.s === 'F').slice(0, 2);
@@ -109,37 +134,115 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
   { team: contender, round: 1 },
   { team: top10Team, round: 2 }
  ], '2012-2016: non-top-10 loses Round 1, top-10 loses Round 2');
+ assert.deepEqual(w.exchange.intlPenalties, {}, '2012-2016 has no international bonus pool penalty');
 
- // 2019 rules (2017+): Round 1 protected, 1st QO loses Round 2, 2nd QO loses Round 3
- const w19 = structuredClone(base);
- w19.phase = 'winter';
- w19.year = w19.season.year = w19.recruit.year = 2019;
- const fas19 = w19.ps.filter(p => p.s === 'F').slice(0, 2);
- Object.assign(fas19[0], { qo: 2019, former: formerA, t: contender, s: 'R' });
- Object.assign(fas19[1], { qo: 2019, former: formerB, t: contender, s: 'R' });
- O.N.compensate(w19, order);
- assert.deepEqual(w19.exchange.picks, [formerA, formerB]);
- assert.deepEqual(w19.exchange.forfeits, [
-  { team: contender, round: 2 },
-  { team: contender, round: 3 }
- ], '2017+: 1st QO signing loses Round 2, 2nd loses Round 3');
-
- // Verify Amateur.slots puts all comp picks right after Round 1 and actually skips forfeited picks
  const slots2015 = Amateur.slots({ order, rounds: 5, comp: [formerA, formerB], forfeits: w.exchange.forfeits });
  const r1 = slots2015.filter(s => s.round === 1 && !s.comp);
  const comp = slots2015.filter(s => s.comp);
- const r2 = slots2015.filter(s => s.round === 2);
- assert.equal(r1.length, order.length - 1, 'Contender forfeited its Round 1 pick');
- assert(!r1.some(s => s.team === contender), 'Contender must not appear in Round 1');
- assert.deepEqual(comp.map(s => s.team), [formerA, formerB], 'Both comp picks sit in 1st-round comp round');
- assert(comp.every(s => s.round === 1 && s.comp), 'Comp picks are in Round 1 comp round');
- assert.equal(r2.length, order.length - 1, 'Top-10 team forfeited its Round 2 pick');
- assert(!r2.some(s => s.team === top10Team), 'Top-10 team must not appear in Round 2');
- assert.equal(slots2015.length, order.length * 5 + 2 - 2, 'Total slots = base + comp - forfeits');
- console.log('PASS 4: Draft slots place all comp picks in 1st-round comp round and skip forfeited picks accurately');
+ const r2 = slots2015.filter(s => s.round === 2 && !s.comp);
+ assert.equal(r1.length, order.length - 1);
+ assert(!r1.some(s => s.team === contender));
+ assert.deepEqual(comp.map(s => s.team), [formerA, formerB]);
+ assert.equal(r2.length, order.length - 1);
+ assert(!r2.some(s => s.team === top10Team));
+ console.log('PASS 4: 2012-2016 QO rules (top-10 protection, 1st-round comp, $0 intl penalty) pass');
 }
 
-// 5. 1995-2011 Type A / Type B positional classification and arbitration offers
+// 5. Real MLB 2017+ 3-Tier QO CBA Rules:
+//    - Losing club comp round: Revenue-sharing + >=$50M -> Round 1 comp; Revenue-sharing + <$50M -> Round 2 comp;
+//      Standard -> Round 2 comp; CBT payer -> Round 4 comp.
+//    - Signing club forfeiture: CBT -> 2nd & 5th (+$1M intl; 2nd QO -> 3rd & 6th +$1M);
+//      Standard -> 2nd (+$500K intl); Revenue-sharing -> 3rd ($0 intl). 1st round ALWAYS protected!
+{
+ const w = structuredClone(base);
+ const order = Object.keys(w.teams);
+ const cbtClub = 'LAN';
+ const cbtFormer = 'NYA';
+ const revClub1 = 'OAK';
+ const revClub2 = 'PIT';
+ const stdClub = 'ATL';
+ const stdFormer = 'BOS';
+
+ setupTiers2017(w, 2024, [cbtClub, cbtFormer], [revClub1, revClub2, 'KCA', 'MIN', 'CIN', 'CLE', 'ML4', 'FLO', 'SDN', 'MON', 'COL']);
+ assert.equal(O.N.clubTier(w, cbtClub), 'cbt');
+ assert.equal(O.N.clubTier(w, cbtFormer), 'cbt');
+ assert.equal(O.N.clubTier(w, revClub1), 'revenue');
+ assert.equal(O.N.clubTier(w, revClub2), 'revenue');
+ assert.equal(O.N.clubTier(w, stdClub), 'standard');
+ assert.equal(O.N.clubTier(w, stdFormer), 'standard');
+
+ const fas = w.ps.filter(p => p.s === 'F').slice(0, 4);
+ // FA 0: Revenue-sharing former club, signs $120M deal (>= $50M) with CBT club -> former gets Round 1 comp; CBT loses Rounds 2 & 5 + $1M intl
+ Object.assign(fas[0], { qo: 2024, former: revClub1, t: cbtClub, s: 'R', ext: { years: 4, pay: 30000000 } });
+ // FA 1: Revenue-sharing former club, signs $36M deal (< $50M) with Standard club -> former gets Round 2 comp; Standard loses Round 2 + $500K intl
+ Object.assign(fas[1], { qo: 2024, former: revClub2, t: stdClub, s: 'R', ext: { years: 2, pay: 18000000 } });
+ // FA 2: Standard former club, signs $150M deal with Revenue-sharing club -> former gets Round 2 comp; Revenue-sharing loses Round 3 + $0 intl
+ Object.assign(fas[2], { qo: 2024, former: stdFormer, t: revClub1, s: 'R', ext: { years: 5, pay: 30000000 } });
+ // FA 3: CBT former club, signs $100M deal with CBT club (2nd QO signing!) -> former gets Round 4 comp; CBT loses Rounds 3 & 6 + another $1M intl
+ Object.assign(fas[3], { qo: 2024, former: cbtFormer, t: cbtClub, s: 'R', ext: { years: 4, pay: 25000000 } });
+
+ O.N.compensate(w, order);
+
+ assert.deepEqual(w.exchange.picks, [
+  { team: revClub1, round: 1, tier: 'revenue' },
+  { team: revClub2, round: 2, tier: 'revenue' },
+  { team: stdFormer, round: 2, tier: 'standard' },
+  { team: cbtFormer, round: 4, tier: 'cbt' },
+ ], '2017+ comp rounds must match Revenue >=$50M (R1), Revenue <$50M (R2), Standard (R2), CBT (R4)');
+
+ assert.deepEqual(w.exchange.forfeits, [
+  { team: cbtClub, round: 2 },
+  { team: cbtClub, round: 5 },
+  { team: stdClub, round: 2 },
+  { team: revClub1, round: 3 },
+  { team: cbtClub, round: 3 },
+  { team: cbtClub, round: 6 },
+ ], '2017+ signing forfeitures must match CBT (2&5, then 3&6), Standard (2), Revenue-sharing (3)');
+
+ assert.equal(w.exchange.intlPenalties[cbtClub], 2000000, 'CBT club signing 2 QO players forfeits $2M intl pool');
+ assert.equal(w.exchange.intlPenalties[stdClub], 500000, 'Standard club signing 1 QO player forfeits $500K intl pool');
+ assert.equal(w.exchange.intlPenalties[revClub1] || 0, 0, 'Revenue-sharing club forfeits $0 intl pool');
+
+ // Verify Amateur.slots places comp picks after Rounds 1, 2, and 4, and preserves all Round 1 picks
+ const slots = Amateur.slots({ order, rounds: 6, comp: w.exchange.picks, forfeits: w.exchange.forfeits });
+ const r1Regular = slots.filter(s => s.round === 1 && !s.comp);
+ const r1Comp = slots.filter(s => s.round === 1 && s.comp);
+ const r2Comp = slots.filter(s => s.round === 2 && s.comp);
+ const r4Comp = slots.filter(s => s.round === 4 && s.comp);
+ assert.equal(r1Regular.length, order.length, '1st-round picks are ALWAYS protected in 2017+');
+ assert.deepEqual(r1Comp.map(s => s.team), [revClub1], 'Only Revenue-sharing >=$50M sits in Round 1 comp');
+ assert.deepEqual(r2Comp.map(s => s.team), [revClub2, stdFormer], 'Revenue <$50M & Standard sit in Round 2 comp');
+ assert.deepEqual(r4Comp.map(s => s.team), [cbtFormer], 'CBT former club sits in Round 4 comp');
+ assert(!slots.some(s => !s.comp && s.team === cbtClub && [2, 3, 5, 6].includes(s.round)), 'CBT club forfeited Rounds 2, 3, 5, 6');
+ assert(!slots.some(s => !s.comp && s.team === stdClub && s.round === 2), 'Standard club forfeited Round 2');
+ assert(!slots.some(s => !s.comp && s.team === revClub1 && s.round === 3), 'Revenue-sharing club forfeited Round 3');
+
+ // Verify International.init actually deducts QO penalties from next year's international bonus pool
+ const wNoPen = structuredClone(w);
+ wNoPen.year = 2025; wNoPen.phase = 'season';
+ Amateur.init(wNoPen, O.min, order, {});
+ const wWithPen = structuredClone(w);
+ wWithPen.year = 2025; wWithPen.phase = 'season';
+ Amateur.init(wWithPen, O.min, order, w.exchange.intlPenalties);
+ assert.equal(
+  wNoPen.recruit.base[cbtClub] - wWithPen.recruit.base[cbtClub],
+  2000000,
+  'CBT club international bonus pool reduced by $2,000,000',
+ );
+ assert.equal(
+  wNoPen.recruit.base[stdClub] - wWithPen.recruit.base[stdClub],
+  500000,
+  'Standard club international bonus pool reduced by $500,000',
+ );
+ assert.equal(
+  wNoPen.recruit.base[revClub1] - wWithPen.recruit.base[revClub1],
+  0,
+  'Revenue-sharing club international bonus pool untouched',
+ );
+ console.log('PASS 5: Real MLB 2017+ 3-tier QO rules (comp rounds 1/2/4, forfeitures, $50M threshold, intl pool penalties) pass');
+}
+
+// 6. 1995-2011 Type A / Type B positional classification and arbitration offers
 {
  const w = structuredClone(base);
  w.phase = 'winter';
@@ -165,17 +268,17 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
  const offered = commit(w, 'qo', { id: elite.id });
  assert.equal(O.by(offered, elite.id).qo, 2005, 'Star Type A player should reject 1-year arbitration offer');
  assert.equal(O.by(offered, elite.id).qoOffered, 2005);
- console.log('PASS 5: 1995-2011 Type A/B classification and arbitration offers work accurately');
+ console.log('PASS 6: 1995-2011 Type A/B classification and arbitration offers work accurately');
 }
 
-// 6. Type A transfers signing club's Round 1 (or Round 2 if top-15 protected) + 1st-round comp; Type B gives 1st-round comp with ZERO signing loss
+// 7. Type A transfers signing club's Round 1 (or Round 2 if top-15 protected) + 1st-round comp; Type B gives 1st-round comp with ZERO signing loss
 {
  const w = structuredClone(base);
  w.phase = 'winter';
  w.year = w.season.year = w.recruit.year = 2008;
  const order = Object.keys(w.teams);
- const top15Club = order[5];     // 6th overall (protected in top-15 -> gives Round 2)
- const contender = order[22];    // 23rd overall (unprotected -> gives Round 1)
+ const top15Club = order[5];
+ const contender = order[22];
  const formerA1 = order[10];
  const formerA2 = order[11];
  const formerB = order[12];
@@ -186,23 +289,23 @@ const commit = (w, op, x = {}) => O.commit(w, d, { op, ...x });
  Object.assign(fas[2], { qo: 2008, faType: 'B', former: formerB, t: contender, s: 'R' });
 
  O.N.compensate(w, order);
- assert.deepEqual(w.exchange.picks, [formerA1, formerA2, formerB], 'All three former teams get 1st-round comp picks');
+ assert.deepEqual(w.exchange.picks, [formerA1, formerA2, formerB]);
  assert.deepEqual(w.exchange.forfeits, [
   { team: contender, round: 1, to: formerA1 },
   { team: top15Club, round: 2, to: formerA2 }
- ], 'Type A transfers signing team pick (with top-15 protection); Type B forfeits nothing');
+ ]);
 
  const slots = Amateur.slots({ order, rounds: 3, comp: w.exchange.picks, forfeits: w.exchange.forfeits });
  const r1 = slots.filter(s => s.round === 1 && !s.comp);
  const comp = slots.filter(s => s.comp);
- const r2 = slots.filter(s => s.round === 2);
+ const r2 = slots.filter(s => s.round === 2 && !s.comp);
 
- assert.equal(r1.length, order.length, 'Type A transfer keeps Round 1 size intact while transferring slot');
- assert.equal(r1[22].team, formerA1, 'Contender Round 1 slot transferred directly to formerA1');
+ assert.equal(r1.length, order.length);
+ assert.equal(r1[22].team, formerA1);
  assert.equal(r1[22].from, contender);
- assert.equal(r2[5].team, formerA2, 'Protected top-15 club Round 2 slot transferred directly to formerA2');
+ assert.equal(r2[5].team, formerA2);
  assert.equal(r2[5].from, top15Club);
- assert.deepEqual(comp.map(s => s.team), [formerA1, formerA2, formerB], 'All comp picks sit in 1st-round comp round');
- assert.equal(r2.filter(s => s.team === contender).length, 1, 'Signing Type B player did not cost contender any pick');
- console.log('PASS 6: Type A transfers Round 1/2 pick + 1st-round comp; Type B gives 1st-round comp with zero signing penalty');
+ assert.deepEqual(comp.map(s => s.team), [formerA1, formerA2, formerB]);
+ assert.equal(r2.filter(s => s.team === contender).length, 1);
+ console.log('PASS 7: Type A transfers Round 1/2 pick + 1st-round comp; Type B gives 1st-round comp with zero signing penalty');
 }

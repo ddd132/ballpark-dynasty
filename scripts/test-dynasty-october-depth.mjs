@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {init,playPostseason} from '../public/season.js';
-import {makeRound} from '../public/playoffs.js';
-import {rosterDay,quota,registerPO} from '../public/roster-po.js';
+import {init,playPostseason} from '../docs/season.js';
+import {makeRound} from '../docs/playoffs.js';
+import {rosterDay,quota,registerPO} from '../docs/roster-po.js';
 
 const D={rates:()=>[.21,.08,.032,.155],environment:()=>[.21,.08,.032,.155]};
 function fixture(seed,year=2006){

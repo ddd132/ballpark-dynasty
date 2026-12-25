@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-globalThis.Season = await import('../public/season.js');
-const H = require('../public/hall.js');
-const O = require('../public/office.js');
+globalThis.Season = await import('../docs/season.js');
+const H = require('../docs/hall.js');
+const O = require('../docs/office.js');
 
 // 1. archiveYear memoization + save-switch invalidation + warFor cache on archived seasons only
 {
@@ -98,5 +98,5 @@ const O = require('../public/office.js');
 }
 
 // 3. P3 hygiene: mobile-check.html removed from published docs/dynasty
-assert.strictEqual(fs.existsSync(new URL('../public/mobile-check.html', import.meta.url)), false);
+assert.strictEqual(fs.existsSync(new URL('../docs/mobile-check.html', import.meta.url)), false);
 console.log('PASS P3 dev page removed');

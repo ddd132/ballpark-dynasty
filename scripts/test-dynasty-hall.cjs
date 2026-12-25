@@ -1,7 +1,7 @@
 // Run with Node 22.13+ from the repository root.
 'use strict';
 const assert = require('node:assert/strict');
-const root = __dirname + '/../public/';
+const root = __dirname + '/../docs/';
 const O = require(root + 'office.js'),
   league = require(root + 'data/league.json');
 const d = {

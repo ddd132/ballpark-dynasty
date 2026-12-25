@@ -1,0 +1,446 @@
+/* ── New-GM Onboarding Strip & Interactive Playbook Modal ─────────────── */
+
+.tutBanner {
+  margin-top: 12px;
+  padding: 15px 18px;
+  border-radius: var(--r-md);
+  background:
+    linear-gradient(125deg, rgba(20, 108, 83, 0.08) 0%, rgba(198, 146, 54, 0.08) 55%, #ffffff 100%);
+  border: 1px solid var(--ivy-border);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tutBannerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tutBannerTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tutEyebrow {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ivy-dark);
+}
+
+.tutBannerTitle h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--navy);
+}
+
+.tutBannerTitle p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.tutProgressRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tutProgressTrack {
+  flex: 1;
+  min-width: 120px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--surface-well);
+  overflow: hidden;
+}
+
+.tutProgressFill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ivy) 0%, var(--gold) 100%);
+  border-radius: var(--r-pill);
+  transition: width 0.25s var(--ease);
+}
+
+.tutSteps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 9px;
+}
+
+.tutStep {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tutStep.done {
+  background: var(--ivy-soft);
+  border-color: var(--ivy-border);
+}
+
+.tutStepTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tutCheck {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: 0 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--surface-well);
+  color: var(--navy);
+  margin-top: 1px;
+}
+
+.tutStep.done .tutCheck {
+  background: var(--ivy);
+  color: #ffffff;
+}
+
+.tutStepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tutStepBody b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.tutStepBody small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.tutStepActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tutStepActions button {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+/* ── Playbook Modal (Tabbed Guide) ───────────────────────────────────── */
+
+.tutTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tutTab {
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.tutTab:hover {
+  background: var(--surface-well);
+  color: var(--navy);
+}
+
+.tutTab.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.tutPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tutLead {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  border-left: 3.5px solid var(--ivy);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.tutLead strong {
+  color: var(--navy);
+}
+
+.tutCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.tutCard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tutCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tutCardHead b {
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.tutTag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+.tutTag.ivy {
+  background: var(--ivy-soft);
+  color: var(--ivy-dark);
+}
+
+.tutTag.warn {
+  background: var(--crimson-soft);
+  color: var(--crimson-dark);
+}
+
+.tutCard p,
+.tutCard ul {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tutCard ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tutTimeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutPhase {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  align-items: start;
+}
+
+.tutMonth {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: var(--navy-2);
+  border-radius: 6px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.tutMonth.hot {
+  background: var(--crimson);
+}
+
+.tutMonth.ivy {
+  background: var(--ivy);
+}
+
+.tutMonth.gold {
+  background: var(--gold-ink);
+}
+
+.tutPhaseBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tutPhaseBody b {
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.tutPhaseBody p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.tutTableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.tutTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tutTable th,
+.tutTable td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.tutTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.tutTable th {
+  background: var(--surface-well);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.tutFaq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutFaq details {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  padding: 9px 12px;
+}
+
+.tutFaq summary {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.tutFaq details p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.tutJumpBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.tutDisclaimer {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.tutReopenLink {
+  font-size: 12.5px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .tutPhase {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .tutMonth {
+    width: fit-content;
+  }
+}
+
+.finaleHero5 {
+  background: linear-gradient(135deg, #f8f5ec 0%, #f1e6cc 100%);
+  border: 1px solid #d5bd89;
+  padding: 22px 24px;
+}
+
+.finaleHero5 h2 {
+  margin: 6px 0 8px;
+  color: var(--navy);
+}
+
+.finaleRank5 {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 5px 14px;
+  border-radius: var(--r-pill);
+  background: var(--navy);
+  color: #f6e7c1;
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+}

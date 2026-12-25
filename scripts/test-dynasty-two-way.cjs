@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const dir='../public/',O=require(dir+'office.js'),D=require(dir+'career.js'),Farm=require(dir+'farm.js'),A=require(dir+'amateur.js'),H=require(dir+'hall.js');
+const dir='../docs/',O=require(dir+'office.js'),D=require(dir+'career.js'),Farm=require(dir+'farm.js'),A=require(dir+'amateur.js'),H=require(dir+'hall.js');
 const d=require(dir+'data/league.json'),id=660271;
 d.players=d.counts.flatMap((_,i)=>require(dir+'data/players-'+i+'.json').map(r=>Array.isArray(r)?Object.fromEntries(d.columns.map((k,j)=>[k,r[j]])):r));
 d.classes=require(dir+'data/class-2017.json');

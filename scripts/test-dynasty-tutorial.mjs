@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PUBLIC = path.join(ROOT, "public");
+const PUBLIC = path.join(ROOT, "docs");
 
 // 1. Verify Tutorial module structure, CSP safety (no inline onclick), and dynamic onboarding state tracking
 {
@@ -46,7 +46,7 @@ const PUBLIC = path.join(ROOT, "public");
   console.log("PASS tutorial 5-tab structure, strict CSP compliance, and live onboarding progress tracking");
 }
 
-// 2. Verify standalone IP/copyright & privacy hygiene across public/
+// 2. Verify standalone IP/copyright & privacy hygiene across docs/
 {
   const forbiddenPatterns = [
     { name: "MLB photo CDN hotlink", re: /img\.mlbstatic\.com/i },
@@ -73,7 +73,7 @@ const PUBLIC = path.join(ROOT, "public");
     if (rel.startsWith("data/") && rel.endsWith(".json")) continue;
     const text = readFileSync(file, "utf8");
     for (const { name, re } of forbiddenPatterns) {
-      assert.ok(!re.test(text), `Privacy/IP violation (${name}) found in public/${rel}`);
+      assert.ok(!re.test(text), `Privacy/IP violation (${name}) found in docs/${rel}`);
     }
   }
 

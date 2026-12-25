@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gzipSync, gunzipSync } from 'node:zlib';
-const src = readFileSync(new URL('../public/progress-store.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../docs/progress-store.js', import.meta.url), 'utf8');
 const factory = new Function('CompressionStream', src.replace('return { portable,', 'return { pack, unpack, portable,') + ';return DynastyStore;');
 const world = { v: 6, me: 'OAK', year: 2027, nested: { text: '台灣𠮷 "},[\\', n: [0, false, null] },
   ps: Array.from({ length: 1025 }, (_, id) => ({ id, notes: ['"\\', 'a,b'] })),

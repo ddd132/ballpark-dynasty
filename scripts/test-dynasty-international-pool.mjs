@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import * as Season from '../public/season.js';
+import * as Season from '../docs/season.js';
 const require=createRequire(import.meta.url);
 globalThis.Season=Season;
-const O=require('../public/office'),A=require('../public/amateur');
-const read=name=>require('../public/data/'+name+'.json');
+const O=require('../docs/office'),A=require('../docs/amateur');
+const read=name=>require('../docs/data/'+name+'.json');
 const {columns,counts,...meta}=read('league');
 const d={...meta,classes:{},intake:{},players:counts.flatMap((_,i)=>read('players-'+i).map(row=>
  Array.isArray(row)?Object.fromEntries(columns.map((k,j)=>[k,row[j]])):row))};

@@ -1,23 +1,23 @@
 'use strict';
 const assert = require('node:assert/strict');
-const O = require('../public/office.js'),
-  A = require('../public/amateur.js');
-const { columns, counts, ...meta } = require('../public/data/league.json');
+const O = require('../docs/office.js'),
+  A = require('../docs/amateur.js');
+const { columns, counts, ...meta } = require('../docs/data/league.json');
 const d = {
   ...meta,
   players: counts.flatMap((_, i) =>
-    require('../public/data/players-' + i + '.json').map((row) =>
+    require('../docs/data/players-' + i + '.json').map((row) =>
       !Array.isArray(row) ? row : Object.fromEntries(columns.map((key, j) => [key, row[j]])),
     ),
   ),
-  classes: require('../public/data/class-1995.json'),
-  intake: require('../public/data/intake-1995.json'),
+  classes: require('../docs/data/class-1995.json'),
+  intake: require('../docs/data/intake-1995.json'),
 };
 const fs = require('node:fs');
-for (let y = 1995; y <= 2026; y += 2) Object.assign(d.classes, require('../public/data/class-' + y + '.json'));
-for (let y = 1995; y <= 2026; y += 4) Object.assign(d.intake, require('../public/data/intake-' + y + '.json'));
+for (let y = 1995; y <= 2026; y += 2) Object.assign(d.classes, require('../docs/data/class-' + y + '.json'));
+for (let y = 1995; y <= 2026; y += 4) Object.assign(d.intake, require('../docs/data/intake-' + y + '.json'));
 async function run() {
-  global.Season = await import('../public/season.js');
+  global.Season = await import('../docs/season.js');
   const file = process.env.CHECKPOINT;
   let w =
     file && fs.existsSync(file) ? O.migrate(JSON.parse(fs.readFileSync(file)), true, d.model) : O.start(d, 'OAK');
@@ -65,6 +65,10 @@ async function run() {
       assert.equal(p.winner, w.season.series.winner);
       act('offseason');
       console.log('PASS', w.year, w.me, s.results.length, p.results.length, p.winner, w.ps.length);
+      if (w.phase === 'complete') {
+        assert.equal(w.year, 2026);
+        break;
+      }
       if (w.dismissed) act('job', { team: w.jobs[0] });
       if (w.teams[w.me].hofPending.length) act('hof', { auto: true, items: [] });
       if (Season.expansionDue(w)) {

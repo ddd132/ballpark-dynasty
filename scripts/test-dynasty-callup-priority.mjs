@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const root = new URL('../public/', import.meta.url).pathname;
+const root = new URL('../docs/', import.meta.url).pathname;
 const O = require(root + 'office.js');
 const league = require(root + 'data/league.json');
 global.Season = require(root + 'season.js');

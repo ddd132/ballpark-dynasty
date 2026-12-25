@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import * as Season from '../public/season.js';
-import {fieldingSkill,canField} from '../public/engine/fielding.js';
-const source=f=>fs.readFileSync(new URL('../public/'+f+'.js',import.meta.url),'utf8');
+import * as Season from '../docs/season.js';
+import {fieldingSkill,canField} from '../docs/engine/fielding.js';
+const source=f=>fs.readFileSync(new URL('../docs/'+f+'.js',import.meta.url),'utf8');
 const O=vm.runInNewContext(source('exchange')+'\n'+source('negotiations')+'\n'+source('office').replace('return {M,E,N,contract','return {registerForGame,priority,M,E,N,contract')+'\nOffice',{
  DynastyMarket:{},TeamHall:{},Farm:{},Amateur:{ranks:{rank:()=>0}},Dynasty:{},management:()=>({report:(w,p)=>({overall:p.grade})})
 });
@@ -41,7 +41,7 @@ for(const pos of ['LF','CF','RF']){
  for(const k of ['LF','CF','RF'])assert(field.includes(k));
 }
 console.log('PASS all three outfield directions with no roster change');
-const moduleText=source('season').replaceAll("'./","'"+new URL('../public/',import.meta.url).href).replaceAll("'../draft/","'"+new URL('../public/engine/',import.meta.url).href)+'\nexport {makePlayer}';
+const moduleText=source('season').replaceAll("'./","'"+new URL('../docs/',import.meta.url).href).replaceAll("'../draft/","'"+new URL('../docs/engine/',import.meta.url).href)+'\nexport {makePlayer}';
 const {makePlayer}=await import('data:text/javascript;base64,'+Buffer.from(moduleText).toString('base64'));
 for(const pos of ['LF','CF','RF']){
  const p=makePlayer({...w.ps[5],pos},{},D,2012,{});

@@ -1,20 +1,20 @@
 'use strict';
 const assert = require('node:assert/strict');
-const O = require('../public/office.js'),
-  A = require('../public/amateur.js');
-const { columns, counts, ...meta } = require('../public/data/league.json');
+const O = require('../docs/office.js'),
+  A = require('../docs/amateur.js');
+const { columns, counts, ...meta } = require('../docs/data/league.json');
 const d = {
   ...meta,
   players: counts.flatMap((_, i) =>
-    require('../public/data/players-' + i + '.json').map((row) =>
+    require('../docs/data/players-' + i + '.json').map((row) =>
       !Array.isArray(row) ? row : Object.fromEntries(columns.map((key, j) => [key, row[j]])),
     ),
   ),
-  classes: require('../public/data/class-1995.json'),
-  intake: require('../public/data/intake-1995.json'),
+  classes: require('../docs/data/class-1995.json'),
+  intake: require('../docs/data/intake-1995.json'),
 };
 (async () => {
-  global.Season = await import('../public/season.js');
+  global.Season = await import('../docs/season.js');
   for (let y = 1995; y <= 2026; y++) {
     const days = Season.schedule(y, 28, O.rules(y).len),
       games = {};
@@ -94,7 +94,7 @@ const d = {
   ].map((p) => p.id);
   const roles = { [rel[0].id]: 'SW', [rel[1].id]: 'CL', [rel[2].id]: 'SU' };
   w = O.commit(w, d, { op: 'arms', plan: { order, role: roles, back: { CL: [rel[2].id] } } });
-  const { bullpen } = await import('../public/arms.js');
+  const { bullpen } = await import('../docs/arms.js');
   const config = { depth: Season.planFor(w) };
   bullpen(w, config, rel);
   assert.equal(config.assignment.CL, rel[1].id);

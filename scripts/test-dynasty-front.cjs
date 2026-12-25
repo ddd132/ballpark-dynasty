@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const dir = '../public/',
+const dir = '../docs/',
   O = require(dir + 'office'),
   H = require(dir + 'hall'),
   museum = require(dir + 'museum'),
@@ -123,7 +123,9 @@ const rejected = commit(winter, 'qo', { id: fa.id });
 assert.equal(O.by(rejected, fa.id).qo, 2019);
 Object.assign(O.by(rejected, fa.id), { t: 'NYA', s: 'R' });
 O.N.compensate(rejected);
-assert.deepEqual(rejected.exchange.picks, [w.me]);
+assert.equal(rejected.exchange.picks.length, 1);
+assert.equal(rejected.exchange.picks[0].team, w.me);
+assert.equal(rejected.exchange.picks[0].round, 2);
 const draft = structuredClone(w);
 draft.day = draft.recruit.draftDay;
 draft.recruit.comp = [w.me];

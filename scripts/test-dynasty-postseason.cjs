@@ -1,17 +1,17 @@
 'use strict';
 const assert = require('node:assert/strict');
-const O = require('../public/office.js'),
-  A = require('../public/amateur.js');
-const { columns, counts, ...meta } = require('../public/data/league.json');
+const O = require('../docs/office.js'),
+  A = require('../docs/amateur.js');
+const { columns, counts, ...meta } = require('../docs/data/league.json');
 const d = {
   ...meta,
   players: counts.flatMap((_, i) =>
-    require('../public/data/players-' + i + '.json').map((row) =>
+    require('../docs/data/players-' + i + '.json').map((row) =>
       !Array.isArray(row) ? row : Object.fromEntries(columns.map((key, j) => [key, row[j]])),
     ),
   ),
-  classes: require('../public/data/class-1995.json'),
-  intake: require('../public/data/intake-1995.json'),
+  classes: require('../docs/data/class-1995.json'),
+  intake: require('../docs/data/intake-1995.json'),
 };
 function regular() {
   let w = O.start(d, 'LAN');
@@ -65,8 +65,8 @@ function checkBracket(s) {
   assert.notEqual(Season.league(s.series.winner), Season.league(s.series.loser));
 }
 async function main() {
-  global.Season = await import('../public/season.js');
-  const D = require('../public/career.js');
+  global.Season = await import('../docs/season.js');
+  const D = require('../docs/career.js');
   const old = regular();
   const start = O.commit(O.migrate(JSON.parse(JSON.stringify(old)), true, d.model), d, { op: 'clock', days: 1 });
   assert.equal(start.phase, 'postseason');
