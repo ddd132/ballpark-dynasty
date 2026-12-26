@@ -393,6 +393,7 @@ const Front = (() => {
     owner,
     mode = 'club',
     stat = 'war',
+    opsQualified = true,
     scope = 'team',
     awardScope = 'team',
     awardType = 'all',
@@ -405,7 +406,7 @@ const Front = (() => {
     trades: '交易回顧',
     draft: '選秀與國際簽約',
   };
-  const labels = { war: 'WAR', HR: '全壘打', H: '安打', W: '勝投', K: '三振', SV: '救援', SB: '盜壘' };
+  const labels = { war: 'WAR', 'OPS+': 'OPS+', HR: '全壘打', H: '安打', W: '勝投', K: '三振', SV: '救援', SB: '盜壘' };
   const awardIcons = {
     all: '🏛️',
     champion: '🏆',
@@ -737,8 +738,14 @@ const Front = (() => {
   }
 
   function recordCard(title, rows, n = 25) {
+    const ops = stat === 'OPS+';
     const clean = rows.filter((r) => (r[stat] || 0) > 0);
-    const topRows = clean.length ? clean : rows;
+    const topRows = ops ? rows.filter((r) =>
+      Number.isFinite(r[stat]) && (!opsQualified || (r.y ? r.qualifiedBat : r.PA >= 200))
+    ) : clean.length ? clean : rows;
+    if (ops && !topRows.length) {
+      return card(title + ' · OPS+', desc(opsQualified ? '尚無符合門檻的球員。' : '目前尚無紀錄。'));
+    }
     const top3 = topRows.slice(0, 3);
     const maxVal = Math.max(0.1, topRows[0]?.[stat] || 1);
 
@@ -762,6 +769,7 @@ const Front = (() => {
                 esc(r.name) +
                 '</span><span class="mPodSub">' +
                 (r.y ? r.y + ' ' + team(r.t) : esc(r.pos)) +
+                (ops ? ' · ' + r.PA + ' PA' : '') +
                 '</span></button>'
               );
             })
@@ -803,13 +811,14 @@ const Front = (() => {
       Math.min(n, topRows.length) +
       ' 名數據表</summary>' +
       table(
-        ['排名', '球員', '年度 / 守位', labels[stat]],
+        ['排名', '球員', '年度 / 守位', ...(ops ? ['PA'] : []), labels[stat]],
         topRows
           .slice(0, n)
           .map((r, i) => [
             '#' + (i + 1),
             person(r.id),
             r.y ? r.y + ' ' + team(r.t) : esc(r.pos),
+            ...(ops ? [r.PA] : []),
             statVal(r),
           ]),
       ) +
@@ -1102,10 +1111,16 @@ const Front = (() => {
     const toggle = buttons({ team: '本隊', all: '全聯盟' }, 'scope', scope);
     if (mode === 'club') return clubPage(m, all);
     if (mode === 'records') {
-      const sort = (a, b) => b[stat] - a[stat];
+      const ops = stat === 'OPS+';
+      const sort = (a, b) => b[stat] - a[stat] || (ops ? b.PA - a.PA || a.id - b.id : 0);
       return (
         toggle +
         buttons(labels, 'stat', stat) +
+        (ops
+          ? buttons({ qualified: '只看達標球員', all: '不限打席' }, 'ops', opsQualified ? 'qualified' : 'all') +
+            desc('生涯 OPS+ 的聯盟基準依各季打席數加權。本隊只計效力期間，全聯盟合併各隊成績。') +
+            (opsQualified ? desc('生涯至少 200 打席，單季按球隊場次 × 3.1 打席四捨五入。') : '')
+          : '') +
         grid(
           recordCard('生涯累積', all.filter((r) => r.t === t).sort(sort), 25) +
             recordCard('單季紀錄 · 分隊計', m.lines.filter((r) => t === 'all' || r.t === t).sort(sort), 25),
@@ -1621,7 +1636,7 @@ const Front = (() => {
       owner = w;
       const original = w,
         m = museum(w, TeamHall),
-        years = Object.keys(w.archive);
+        years = Object.keys(w.archive).filter((y) => Number(y) !== w.year);
       async function build() {
         for (const y of [...years, null]) {
           await new Promise((r) => setTimeout(r, 0));
@@ -1653,7 +1668,14 @@ const Front = (() => {
   function command(k) {
     const [, op, arg] = k.split('-'),
       id = +arg;
-    if (['page', 'stat', 'scope', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
+    if (op === 'careerOps') {
+      mode = 'records';
+      stat = 'OPS+';
+      scope = 'team';
+      return staffCmd('z-nav-museum');
+    }
+    if (['page', 'stat', 'scope', 'ops', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
+      if (op === 'ops') opsQualified = arg === 'qualified';
       if (op === 'page' && arg === 'honors') {
         awardScope = 'team';
         awardType = 'all';

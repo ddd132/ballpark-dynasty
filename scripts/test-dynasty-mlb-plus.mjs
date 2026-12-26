@@ -238,3 +238,78 @@ for (const html of [batCard.html, batBoard, careerPitchBoard, ctx.stats6({ ...s2
   assert.doesNotMatch(I18n.translateText(note), /[\u4e00-\u9fff]/);
 }
 console.log('PASS 7: bilingual career and leaderboard notes');
+
+// 8. The museum uses team stints for club records and merges those stints for MLB records.
+const traded = structuredClone(s2000);
+traded.byTeam.NYA.stats[1] = {
+  bat: batLine({ PA: 150, AB: 130, H: 20, d: 4, tr: 0, HR: 1, BB: 20, HBP: 0 }),
+  pitch: { G: 0 }, field: {},
+};
+traded.byTeam.LAN.stats[7] = {
+  bat: batLine({ G: 1, PA: 1, AB: 1, H: 1, d: 0, tr: 0, HR: 1, BB: 0, HBP: 0 }),
+  pitch: { G: 0 }, field: {},
+};
+traded.names[7] = 'Short Sample';
+const world = {
+  ...w, season: traded, archive: { 1995: JSON.stringify(s1995), 2000: JSON.stringify(traded) },
+  teams: { LAN: { name: 'LAN', teamHallOfFame: [] }, NYA: {} }, exchange: { trades: [] },
+  ps: [...w.ps, { id: 7, name: 'Short Sample', r: 'B' }, { id: 2, name: 'Avg Bat', r: 'B' }],
+};
+const snapshot = JSON.stringify(world);
+const elements = { orgview: {}, museumCount: {} };
+const queue = [];
+Object.assign(ctx, {
+  w: world, view: 'hall', document: { addEventListener() {} }, sel: () => '',
+  $: id => elements[id], setTimeout: fn => queue.push(fn), problem: err => { throw err; },
+  staffCmd(k) {
+    assert.equal(k, 'z-nav-museum');
+    ctx.view = 'museum';
+    elements.orgview.innerHTML = ctx.Front.page();
+  },
+});
+for (const file of ['museum', 'front-ui', 'hall-ui']) {
+  vm.runInContext(fs.readFileSync(new URL('../docs/' + file + '.js', import.meta.url), 'utf8'), ctx);
+}
+vm.runInContext('this.Front = Front; this.HallUI = HallUI;', ctx);
+const m = ctx.museum(world, TeamHall);
+m.add(s1995);
+m.add(traded);
+const club = m.totals.get('LAN/1'), league = m.totals.get('all/1');
+assert.equal(club.PA, 1000);
+assert.equal(league.PA, 1150);
+assert.notEqual(club['OPS+'], league['OPS+']);
+assert.equal(league['OPS+'], ctx.playerCareerMetrics(world.ps[0], 'B').career.rates['OPS+']);
+assert.equal(m.totals.get('LAN/6')['OPS+'], null);
+assert.equal(m.totals.get('LAN/3')['OPS+'], null);
+assert.equal(m.lines.find(r => r.id === 1 && r.y === 1995)['OPS+'], starOpsPlus1995);
+assert.ok(ctx.stats6Career('LAN', 'bat').includes('>' + club['OPS+'] + '</span>'));
+console.log('PASS 8: museum team and league career OPS+ match the player and statistics pages');
+
+// 9. Follow the Hall shortcut through the asynchronous archive build, then switch scopes and filters.
+const html = () => elements.orgview.innerHTML;
+assert.ok(ctx.HallUI.page().includes('[f-careerOps:生涯 OPS+ 紀錄榜]'));
+ctx.Front.command('f-careerOps');
+while (queue.length) await queue.shift()();
+assert.ok(html().includes('生涯累積 · OPS+'));
+assert.ok(html().includes('<td>1000</td><td>' + club['OPS+'] + '</td>'));
+assert.ok(!html().includes('Short Sample'));
+assert.ok(!html().includes('Walk Only'));
+ctx.Front.command('f-ops-all');
+assert.ok(html().indexOf('Short Sample') >= 0 && html().indexOf('Short Sample') < html().indexOf('Star Bat'));
+ctx.Front.command('f-scope-all');
+assert.ok(html().includes('<td>1150</td><td>' + league['OPS+'] + '</td>'));
+assert.ok(html().includes('Avg Bat'));
+ctx.Front.command('f-ops-qualified');
+assert.ok(!html().includes('Short Sample'));
+assert.ok(!html().includes('1995 LAN'));
+assert.ok(html().includes('2000 LAN'));
+ctx.Front.command('f-stat-HR');
+assert.ok(html().includes('生涯累積 · 全壘打') && !html().includes('不限打席'));
+ctx.Front.command('f-stat-OPS+');
+assert.ok(html().includes('生涯累積 · OPS+'));
+assert.doesNotMatch(html(), /NaN|Infinity|undefined/);
+for (const note of html().matchAll(/<p class="muted">([^<]*(?:OPS\+|200 打席)[^<]*)<\/p>/g)) {
+  assert.doesNotMatch(I18n.translateText(note[1]), /[\u4e00-\u9fff]/);
+}
+assert.equal(JSON.stringify(world), snapshot);
+console.log('PASS 9: Hall shortcut, OPS+ ranking, PA filters, translations and unchanged save');

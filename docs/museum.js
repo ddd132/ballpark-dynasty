@@ -21,6 +21,28 @@ function museum(w, H) {
     }
   }
   const assets = new Map();
+  // Keep the raw counts, not rounded season indices. A traded player has
+  // separate club totals and one combined career across all clubs.
+  const batting = new WeakMap();
+  const battingKeys = ['AB', 'H', '2B', '3B', 'HR', 'BB', 'HBP', 'SF'];
+  function addBatting(v, bat, lg) {
+    let b = batting.get(v);
+    if (!b) {
+      b = { obpSum: 0, slgSum: 0, weight: 0 };
+      batting.set(v, b);
+    }
+    for (const k of battingKeys) b[k] = (b[k] || 0) + (bat[k] || 0);
+    v.PA += bat.PA || 0;
+    if (bat.PA > 0 && lg.obp > 0 && lg.slg > 0) {
+      b.weight += bat.PA;
+      b.obpSum += bat.PA * lg.obp;
+      b.slgSum += bat.PA * lg.slg;
+    }
+    if (b.weight) {
+      const avg = { obp: b.obpSum / b.weight, slg: b.slgSum / b.weight };
+      v['OPS+'] = mlbPlus6(Season.rates(b, 'bat'), avg, false);
+    }
+  }
   for (const x of w.exchange.trades)
     for (const [t, set] of [
       [x.a, x.left],
@@ -34,6 +56,7 @@ function museum(w, H) {
       }
   function add(s) {
     const war = H.warFor(s),
+      lg = !s.october && typeof mlbAvg6 === 'function' ? mlbAvg6(s) : null,
       y = s.year,
       order = Season.order(s),
       awards = [];
@@ -81,6 +104,9 @@ function museum(w, H) {
           y,
           pos,
           war: value(id, a, t),
+          PA: a.bat.PA || 0,
+          'OPS+': lg && a.bat.G ? mlbPlus6(Season.rates(a.bat, 'bat'), lg, false) : null,
+          qualifiedBat: a.bat.PA >= Math.round(3.1 * (row.w + row.l)),
           H: a.bat.H,
           HR: a.bat.HR,
           W: a.pitch.W,
@@ -98,6 +124,8 @@ function museum(w, H) {
             t: scope,
             pos,
             war: 0,
+            PA: 0,
+            'OPS+': null,
             H: 0,
             HR: 0,
             W: 0,
@@ -107,6 +135,7 @@ function museum(w, H) {
             peak: -Infinity,
           };
           for (const stat of ['war', 'H', 'HR', 'W', 'K', 'SV', 'SB']) v[stat] += z[stat] || 0;
+          if (lg && a.bat.G) addBatting(v, a.bat, lg);
           if (z.war > v.peak) {
             v.peak = z.war;
             v.pos = pos;
