@@ -55,6 +55,7 @@ const HallUI = (() => {
       all.length +
       '</h2><div class="actions">' +
       btn('f-careerOps', '生涯 OPS+ 紀錄榜') +
+      btn('f-careerEra', '生涯 ERA+ 紀錄榜') +
       sel([['', '全部入選年份'], ...years.map((y) => [y, y + ' 年'])], 'hYear') +
       sel(
         [

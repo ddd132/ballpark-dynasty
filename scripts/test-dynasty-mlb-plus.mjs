@@ -313,3 +313,58 @@ for (const note of html().matchAll(/<p class="muted">([^<]*(?:OPS\+|200 打席)[
 }
 assert.equal(JSON.stringify(world), snapshot);
 console.log('PASS 9: Hall shortcut, OPS+ ranking, PA filters, translations and unchanged save');
+
+// 10. A scoreless two-out stint after a trade changes both IP and the MLB career baseline.
+const armsWorld = structuredClone(world);
+const current = armsWorld.season;
+const armLine = (O, ER) => ({ bat: { G: 0 }, pitch: pitchLine({ O, ER }), field: {} });
+current.byTeam.NYA.stats[3] = armLine(2, 0);
+for (const [id, name, outs, er] of [[8, 'At Minimum', 150, 24], [9, 'Almost Qualified', 149, 1], [10, 'No Runs', 151, 0]]) {
+  current.byTeam.LAN.stats[id] = armLine(outs, er);
+  armsWorld.ps.push({ id, name, r: 'P', pos: 'RP' });
+  current.names[id] = name;
+}
+ctx.w = armsWorld;
+const pitchingSnapshot = JSON.stringify(armsWorld);
+const records = ctx.museum(armsWorld, TeamHall);
+records.add(s1995);
+records.add(current);
+const clubAce = records.totals.get('LAN/3'), allAce = records.totals.get('all/3');
+assert.equal(clubAce.O, 1140);
+assert.equal(allAce.O, 1142);
+const era95 = 27 * (54 + 258) / (540 + 1620 + 30);
+const era00 = 27 * (80 + 360 + 24 + 1) / (600 + 1800 + 2 + 150 + 149 + 151);
+assert.equal(clubAce['ERA+'], Math.round(100 * (540 * era95 + 600 * era00) / (27 * 134)));
+assert.equal(allAce['ERA+'], Math.round(100 * (540 * era95 + 602 * era00) / (27 * 134)));
+assert.equal(allAce['ERA+'], ctx.playerCareerMetrics(armsWorld.ps[1], 'P').career.rates['ERA+']);
+assert.equal(records.lines.find(r => r.id === 3 && r.y === 1995)['ERA+'], aceEraPlus1995);
+assert.equal(records.totals.get('LAN/10')['ERA+'], null);
+assert.equal(records.totals.get('LAN/1')['ERA+'], null);
+console.log('PASS 10: pitching records match weighted career ERA+ including a scoreless partial inning');
+
+// 11. ERA+ qualifiers use outs, while the UI shows baseball innings. Keep PA filters independent.
+assert.ok(ctx.HallUI.page().includes('[f-careerEra:生涯 ERA+ 紀錄榜]'));
+ctx.Front.command('f-careerEra');
+while (queue.length) await queue.shift()();
+const careerBoard = () => html().split('單季紀錄 · 分隊計')[0];
+assert.ok(html().includes('生涯累積 · ERA+') && html().includes('單季紀錄 · 分隊計 · ERA+'));
+assert.ok(html().includes('<th>IP</th><th>ERA+</th>'));
+assert.ok(careerBoard().includes('<td>380.0</td><td>' + clubAce['ERA+'] + '</td>'));
+assert.ok(careerBoard().includes('At Minimum') && !html().includes('Almost Qualified'));
+assert.ok(!html().split('單季紀錄 · 分隊計')[1].includes('At Minimum'));
+ctx.Front.command('f-era-all');
+assert.ok(careerBoard().includes('<td>49.2</td>'));
+assert.ok(careerBoard().indexOf('Almost Qualified') < careerBoard().indexOf('Ace Arm'));
+assert.ok(!html().includes('No Runs') && !html().includes('Zero ERA'));
+ctx.Front.command('f-scope-all');
+assert.ok(careerBoard().includes('<td>380.2</td><td>' + allAce['ERA+'] + '</td>'));
+ctx.Front.command('f-stat-OPS+');
+assert.ok(html().includes('生涯至少 200 打席') && !html().includes('不限局數'));
+ctx.Front.command('f-stat-ERA+');
+assert.ok(html().includes('Almost Qualified'));
+ctx.Front.command('f-era-qualified');
+assert.ok(!html().includes('Almost Qualified') && html().includes('生涯至少 50 局'));
+assert.doesNotMatch(html(), /NaN|Infinity|undefined/);
+assert.equal(I18n.translateText('生涯 ERA+ 紀錄榜'), 'Career ERA+ Leaders');
+assert.equal(JSON.stringify(armsWorld), pitchingSnapshot);
+console.log('PASS 11: ERA+ shortcut, club/league rankings, 49.2 vs 50 IP, independent filters and save integrity');

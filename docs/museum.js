@@ -43,6 +43,21 @@ function museum(w, H) {
       v['OPS+'] = mlbPlus6(Season.rates(b, 'bat'), avg, false);
     }
   }
+  // Count outs exactly, including partial innings. Scoreless stints still contribute
+  // to the career benchmark even though their standalone ERA+ is undefined.
+  function addPitching(v, pitch, lg) {
+    const outs = pitch.O || 0;
+    v.O += outs;
+    v.ER += pitch.ER || 0;
+    if (outs > 0 && lg.era > 0) {
+      v.leagueOuts += outs;
+      v.eraSum += outs * lg.era;
+    }
+    if (v.leagueOuts) {
+      const avg = { era: v.eraSum / v.leagueOuts };
+      v['ERA+'] = mlbPlus6(Season.rates({ O: v.O, ER: v.ER }, 'pitch'), avg, true);
+    }
+  }
   for (const x of w.exchange.trades)
     for (const [t, set] of [
       [x.a, x.left],
@@ -107,6 +122,9 @@ function museum(w, H) {
           PA: a.bat.PA || 0,
           'OPS+': lg && a.bat.G ? mlbPlus6(Season.rates(a.bat, 'bat'), lg, false) : null,
           qualifiedBat: a.bat.PA >= Math.round(3.1 * (row.w + row.l)),
+          O: a.pitch.O || 0,
+          'ERA+': lg && a.pitch.G ? mlbPlus6(Season.rates(a.pitch, 'pitch'), lg, true) : null,
+          qualifiedPitch: a.pitch.O >= 3 * (row.w + row.l),
           H: a.bat.H,
           HR: a.bat.HR,
           W: a.pitch.W,
@@ -126,6 +144,11 @@ function museum(w, H) {
             war: 0,
             PA: 0,
             'OPS+': null,
+            O: 0,
+            ER: 0,
+            leagueOuts: 0,
+            eraSum: 0,
+            'ERA+': null,
             H: 0,
             HR: 0,
             W: 0,
@@ -136,6 +159,7 @@ function museum(w, H) {
           };
           for (const stat of ['war', 'H', 'HR', 'W', 'K', 'SV', 'SB']) v[stat] += z[stat] || 0;
           if (lg && a.bat.G) addBatting(v, a.bat, lg);
+          if (lg && a.pitch.G) addPitching(v, a.pitch, lg);
           if (z.war > v.peak) {
             v.peak = z.war;
             v.pos = pos;

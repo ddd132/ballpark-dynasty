@@ -393,7 +393,6 @@ const Front = (() => {
     owner,
     mode = 'club',
     stat = 'war',
-    opsQualified = true,
     scope = 'team',
     awardScope = 'team',
     awardType = 'all',
@@ -406,7 +405,7 @@ const Front = (() => {
     trades: '交易回顧',
     draft: '選秀與國際簽約',
   };
-  const labels = { war: 'WAR', 'OPS+': 'OPS+', HR: '全壘打', H: '安打', W: '勝投', K: '三振', SV: '救援', SB: '盜壘' };
+  const labels = { war: 'WAR', 'OPS+': 'OPS+', 'ERA+': 'ERA+', HR: '全壘打', H: '安打', W: '勝投', K: '三振', SV: '救援', SB: '盜壘' };
   const awardIcons = {
     all: '🏛️',
     champion: '🏆',
@@ -737,15 +736,32 @@ const Front = (() => {
     );
   }
 
+  const rateRecords = {
+    'OPS+': {
+      filter: 'ops', qualified: true, all: '不限打席',
+      unit: 'PA', volume: (r) => r.PA, display: (r) => r.PA,
+      qualifies: (r) => r.y ? r.qualifiedBat : r.PA >= 200,
+      note: '生涯 OPS+ 的聯盟基準依各季打席數加權。本隊只計效力期間，全聯盟合併各隊成績。',
+      minimum: '生涯至少 200 打席，單季按球隊場次 × 3.1 打席四捨五入。',
+    },
+    'ERA+': {
+      filter: 'era', qualified: true, all: '不限局數',
+      unit: 'IP', volume: (r) => r.O, display: (r) => Season.innings(r.O),
+      qualifies: (r) => r.y ? r.qualifiedPitch : r.O >= 150,
+      note: '生涯 ERA+ 的聯盟基準依各季投球局數加權。本隊只計效力期間，全聯盟合併各隊成績。',
+      minimum: '生涯至少 50 局，單季投球局數至少須達球隊已賽場次。',
+    },
+  };
+
   function recordCard(title, rows, n = 25) {
-    const ops = stat === 'OPS+';
-    const clean = rows.filter((r) => (r[stat] || 0) > 0);
-    const topRows = ops ? rows.filter((r) =>
-      Number.isFinite(r[stat]) && (!opsQualified || (r.y ? r.qualifiedBat : r.PA >= 200))
-    ) : clean.length ? clean : rows;
-    if (ops && !topRows.length) {
-      return card(title + ' · OPS+', desc(opsQualified ? '尚無符合門檻的球員。' : '目前尚無紀錄。'));
+    const rate = rateRecords[stat];
+    const clean = rate
+      ? rows.filter((r) => Number.isFinite(r[stat]) && (!rate.qualified || rate.qualifies(r)))
+      : rows.filter((r) => (r[stat] || 0) > 0);
+    if (rate && !clean.length) {
+      return card(title + ' · ' + stat, desc(rate.qualified ? '尚無符合門檻的球員。' : '目前尚無紀錄。'));
     }
+    const topRows = clean.length ? clean : rows;
     const top3 = topRows.slice(0, 3);
     const maxVal = Math.max(0.1, topRows[0]?.[stat] || 1);
 
@@ -769,7 +785,7 @@ const Front = (() => {
                 esc(r.name) +
                 '</span><span class="mPodSub">' +
                 (r.y ? r.y + ' ' + team(r.t) : esc(r.pos)) +
-                (ops ? ' · ' + r.PA + ' PA' : '') +
+                (rate ? ' · ' + rate.display(r) + ' ' + rate.unit : '') +
                 '</span></button>'
               );
             })
@@ -811,14 +827,14 @@ const Front = (() => {
       Math.min(n, topRows.length) +
       ' 名數據表</summary>' +
       table(
-        ['排名', '球員', '年度 / 守位', ...(ops ? ['PA'] : []), labels[stat]],
+        ['排名', '球員', '年度 / 守位', ...(rate ? [rate.unit] : []), labels[stat]],
         topRows
           .slice(0, n)
           .map((r, i) => [
             '#' + (i + 1),
             person(r.id),
             r.y ? r.y + ' ' + team(r.t) : esc(r.pos),
-            ...(ops ? [r.PA] : []),
+            ...(rate ? [rate.display(r)] : []),
             statVal(r),
           ]),
       ) +
@@ -1111,15 +1127,15 @@ const Front = (() => {
     const toggle = buttons({ team: '本隊', all: '全聯盟' }, 'scope', scope);
     if (mode === 'club') return clubPage(m, all);
     if (mode === 'records') {
-      const ops = stat === 'OPS+';
-      const sort = (a, b) => b[stat] - a[stat] || (ops ? b.PA - a.PA || a.id - b.id : 0);
+      const rate = rateRecords[stat];
+      const sort = (a, b) => b[stat] - a[stat] || (rate ? rate.volume(b) - rate.volume(a) || a.id - b.id : 0);
       return (
         toggle +
         buttons(labels, 'stat', stat) +
-        (ops
-          ? buttons({ qualified: '只看達標球員', all: '不限打席' }, 'ops', opsQualified ? 'qualified' : 'all') +
-            desc('生涯 OPS+ 的聯盟基準依各季打席數加權。本隊只計效力期間，全聯盟合併各隊成績。') +
-            (opsQualified ? desc('生涯至少 200 打席，單季按球隊場次 × 3.1 打席四捨五入。') : '')
+        (rate
+          ? buttons({ qualified: '只看達標球員', all: rate.all }, rate.filter, rate.qualified ? 'qualified' : 'all') +
+            desc(rate.note) +
+            (rate.qualified ? desc(rate.minimum) : '')
           : '') +
         grid(
           recordCard('生涯累積', all.filter((r) => r.t === t).sort(sort), 25) +
@@ -1668,14 +1684,14 @@ const Front = (() => {
   function command(k) {
     const [, op, arg] = k.split('-'),
       id = +arg;
-    if (op === 'careerOps') {
+    if (op === 'careerOps' || op === 'careerEra') {
       mode = 'records';
-      stat = 'OPS+';
+      stat = op === 'careerEra' ? 'ERA+' : 'OPS+';
       scope = 'team';
       return staffCmd('z-nav-museum');
     }
-    if (['page', 'stat', 'scope', 'ops', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
-      if (op === 'ops') opsQualified = arg === 'qualified';
+    if (['page', 'stat', 'scope', 'ops', 'era', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
+      if (op === 'ops' || op === 'era') rateRecords[op === 'era' ? 'ERA+' : 'OPS+'].qualified = arg === 'qualified';
       if (op === 'page' && arg === 'honors') {
         awardScope = 'team';
         awardType = 'all';
