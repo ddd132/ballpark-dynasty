@@ -2274,10 +2274,10 @@ const I18n = (() => {
     ['請依規定指定保護名單，包含不得交易球員', 'Submit valid protected list including all NTC players'],
 
     // Scoreboard & Museum prose
-    ['WAR 按球團分列，生涯合計僅計大聯盟例行賽。農場為簡化模擬，季末按同層級平均計算指數，100 為平均。舊存檔未記錄的成績不回填。', 'WAR splits by club; career totals cover MLB regular season only. Minors use simplified index (100 = level avg). Legacy gaps are not backfilled.'],
-    ['WAR 沿用選秀遊戲估值。達標門檻為每隊場次 × 3.1 打席（四捨五入）或每場 1 局。', 'WAR uses simulator valuation. Qualification: 3.1 PA/team-game or 1.0 IP/team-game.'],
-    ['生涯累積僅統計本存檔內已進行的大聯盟例行賽。比率數據（AVG / OBP / SLG / OPS / ERA / WHIP / K/9）皆以累積分母精確加權計算。', 'Career totals reflect MLB regular-season games played in this save. Rate stats are weighted accurately by cumulative denominators.'],
-    ['僅統計本季季後賽，不計入例行賽 WAR。', 'Postseason stats for this year only; excluded from regular-season WAR.'],
+    ['WAR 按球團分列，生涯合計僅計大聯盟例行賽。MLB 與農場皆按當季／同層級聯盟平均計算 OPS+／ERA+（100 為平均），生涯合計依打席／投球局數跨季加權。舊存檔未記錄的成績不回填。', 'WAR is split by club. Career totals include only MLB regular-season games. OPS+ and ERA+ use the season average for each level (100). Career benchmarks are weighted by plate appearances or innings pitched. Missing records in older saves are not restored.'],
+    ['OPS+／ERA+ 以當季聯盟平均 100 為基準；WAR 沿用選秀遊戲估值。達標門檻為每隊場次 × 3.1 打席（四捨五入）或每場 1 局。', 'The league average for OPS+ and ERA+ is 100 each season. WAR uses simulator estimates. Qualification requires 3.1 PA per team game (rounded) or 1 IP per team game.'],
+    ['生涯累積僅統計本存檔內已進行的大聯盟例行賽。比率數據與 OPS+／ERA+ 皆依各季打席／投球局數跨季加權計算。', 'Career totals include only MLB regular-season games played in this save. Career OPS+ and ERA+ use league averages weighted by plate appearances and innings pitched, respectively.'],
+    ['僅統計本季季後賽，不計入例行賽 WAR 與 OPS+／ERA+。', 'Only this season’s postseason games are shown. Regular-season WAR, OPS+ and ERA+ are excluded.'],
     ['依出賽球隊分列，含傷病與守位臨時遞補。', 'Split by club played for, including injury & emergency fill-ins.'],
     ['Plays 為守備處理次數，E 為失誤。', 'Plays = defensive chances; E = errors.'],
     ['WAR，總覽合計投打。', ' WAR; Overview combines batting + pitching.'],
