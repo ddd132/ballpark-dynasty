@@ -287,15 +287,19 @@ console.log('PASS 8: museum team and league career OPS+ match the player and sta
 
 // 9. Follow the Hall shortcut through the asynchronous archive build, then switch scopes and filters.
 const html = () => elements.orgview.innerHTML;
+const careerBoard = () => html().split('單季紀錄 · 分隊計')[0];
+const seasonBoard = () => html().split('單季紀錄 · 分隊計')[1];
 assert.ok(ctx.HallUI.page().includes('[f-careerOps:生涯 OPS+ 紀錄榜]'));
 ctx.Front.command('f-careerOps');
 while (queue.length) await queue.shift()();
 assert.ok(html().includes('生涯累積 · OPS+'));
-assert.ok(html().includes('<td>1000</td><td>' + club['OPS+'] + '</td>'));
+assert.ok(careerBoard().includes('尚無符合門檻的球員。'));
+assert.ok(!careerBoard().includes('Star Bat') && seasonBoard().includes('Star Bat'));
 assert.ok(!html().includes('Short Sample'));
 assert.ok(!html().includes('Walk Only'));
 ctx.Front.command('f-ops-all');
-assert.ok(html().indexOf('Short Sample') >= 0 && html().indexOf('Short Sample') < html().indexOf('Star Bat'));
+assert.ok(seasonBoard().includes('Short Sample') && !careerBoard().includes('Short Sample'));
+assert.ok(!careerBoard().includes('Star Bat'));
 ctx.Front.command('f-scope-all');
 assert.ok(html().includes('<td>1150</td><td>' + league['OPS+'] + '</td>'));
 assert.ok(html().includes('Avg Bat'));
@@ -308,7 +312,7 @@ assert.ok(html().includes('生涯累積 · 全壘打') && !html().includes('不�
 ctx.Front.command('f-stat-OPS+');
 assert.ok(html().includes('生涯累積 · OPS+'));
 assert.doesNotMatch(html(), /NaN|Infinity|undefined/);
-for (const note of html().matchAll(/<p class="muted">([^<]*(?:OPS\+|200 打席)[^<]*)<\/p>/g)) {
+for (const note of html().matchAll(/<p class="muted">([^<]*(?:OPS\+|1,004 打席)[^<]*)<\/p>/g)) {
   assert.doesNotMatch(I18n.translateText(note[1]), /[\u4e00-\u9fff]/);
 }
 assert.equal(JSON.stringify(world), snapshot);
@@ -346,25 +350,76 @@ console.log('PASS 10: pitching records match weighted career ERA+ including a sc
 assert.ok(ctx.HallUI.page().includes('[f-careerEra:生涯 ERA+ 紀錄榜]'));
 ctx.Front.command('f-careerEra');
 while (queue.length) await queue.shift()();
-const careerBoard = () => html().split('單季紀錄 · 分隊計')[0];
 assert.ok(html().includes('生涯累積 · ERA+') && html().includes('單季紀錄 · 分隊計 · ERA+'));
 assert.ok(html().includes('<th>IP</th><th>ERA+</th>'));
 assert.ok(careerBoard().includes('<td>380.0</td><td>' + clubAce['ERA+'] + '</td>'));
-assert.ok(careerBoard().includes('At Minimum') && !html().includes('Almost Qualified'));
+assert.ok(!careerBoard().includes('At Minimum') && !html().includes('Almost Qualified'));
 assert.ok(!html().split('單季紀錄 · 分隊計')[1].includes('At Minimum'));
 ctx.Front.command('f-era-all');
-assert.ok(careerBoard().includes('<td>49.2</td>'));
-assert.ok(careerBoard().indexOf('Almost Qualified') < careerBoard().indexOf('Ace Arm'));
+assert.ok(seasonBoard().includes('<td>49.2</td>') && !careerBoard().includes('<td>49.2</td>'));
+assert.ok(seasonBoard().indexOf('Almost Qualified') < seasonBoard().indexOf('Ace Arm'));
 assert.ok(!html().includes('No Runs') && !html().includes('Zero ERA'));
 ctx.Front.command('f-scope-all');
 assert.ok(careerBoard().includes('<td>380.2</td><td>' + allAce['ERA+'] + '</td>'));
 ctx.Front.command('f-stat-OPS+');
-assert.ok(html().includes('生涯至少 200 打席') && !html().includes('不限局數'));
+assert.ok(html().includes('生涯至少 1,004 打席') && !html().includes('不限局數'));
 ctx.Front.command('f-stat-ERA+');
 assert.ok(html().includes('Almost Qualified'));
 ctx.Front.command('f-era-qualified');
-assert.ok(!html().includes('Almost Qualified') && html().includes('生涯至少 50 局'));
+assert.ok(!html().includes('Almost Qualified') && html().includes('超過 324 局'));
 assert.doesNotMatch(html(), /NaN|Infinity|undefined/);
 assert.equal(I18n.translateText('生涯 ERA+ 紀錄榜'), 'Career ERA+ Leaders');
 assert.equal(JSON.stringify(armsWorld), pitchingSnapshot);
 console.log('PASS 11: ERA+ shortcut, club/league rankings, 49.2 vs 50 IP, independent filters and save integrity');
+
+// 12. Check fixed career cutoffs including the first out above each limit.
+const limits = structuredClone(world);
+limits.archive = {};
+const testTeam = limits.season.byTeam.LAN;
+testTeam.stats = {};
+for (const [id, pa] of [[20, 1003], [21, 1004]]) {
+  testTeam.stats[id] = { bat: batLine({ PA: pa, AB: pa - 40 }), pitch: { G: 0 }, field: {} };
+  limits.ps.push({ id, name: 'Bat' + id, r: 'B' });
+  limits.season.names[id] = 'Bat' + id;
+}
+for (const [id, outs] of [[22, 150], [23, 151], [24, 972], [25, 973]]) {
+  testTeam.stats[id] = armLine(outs, 10);
+  limits.ps.push({ id, name: 'Arm' + id, r: 'P' });
+  limits.season.names[id] = 'Arm' + id;
+}
+ctx.w = limits;
+ctx.Front.command('f-careerOps');
+while (queue.length) await queue.shift()();
+assert.ok(!careerBoard().includes('Bat20') && careerBoard().includes('Bat21'));
+assert.ok(!careerBoard().includes('不限打席'));
+ctx.Front.command('f-ops-all');
+assert.ok(!careerBoard().includes('Bat20') && seasonBoard().includes('Bat20'));
+ctx.Front.command('f-careerEra');
+const careerArms = () => [...new Set(careerBoard().match(/Arm\d+/g) || [])].sort();
+assert.deepEqual(careerArms(), ['Arm25']);
+assert.ok(careerBoard().includes('324.1') && !careerBoard().includes('不限局數'));
+const qualifiedSeason = seasonBoard();
+ctx.Front.command('f-careerIP-short');
+assert.deepEqual(careerArms(), ['Arm23', 'Arm24', 'Arm25']);
+assert.ok(careerBoard().includes('50.1') && careerBoard().includes('324.0'));
+assert.equal(seasonBoard(), qualifiedSeason);
+ctx.Front.command('f-era-all');
+assert.deepEqual(careerArms(), ['Arm23', 'Arm24', 'Arm25']);
+assert.ok(seasonBoard().includes('Arm22'));
+ctx.Front.command('f-scope-all');
+assert.deepEqual(careerArms(), ['Arm23', 'Arm24', 'Arm25']);
+ctx.Front.command('f-careerIP-full');
+assert.deepEqual(careerArms(), ['Arm25']);
+assert.equal(I18n.translateText('超過 324 局'), 'Over 324 IP');
+assert.equal(I18n.translateText('超過 50 局'), 'Over 50 IP');
+console.log('PASS 12: 1003/1004 PA, 50.0/50.1 and 324.0/324.1 IP, independent filters across both scopes');
+
+// 13. When the strict list is empty, the alternate career control remains reachable.
+ctx.w = structuredClone(limits);
+delete ctx.w.season.byTeam.LAN.stats[25];
+ctx.Front.command('f-careerEra');
+while (queue.length) await queue.shift()();
+assert.ok(careerBoard().includes('尚無符合門檻的球員。') && careerBoard().includes('f-careerIP-short'));
+ctx.Front.command('f-careerIP-short');
+assert.deepEqual(careerArms(), ['Arm23', 'Arm24']);
+console.log('PASS 13: empty career leaderboard can switch to the over-50 IP filter');

@@ -736,30 +736,46 @@ const Front = (() => {
     );
   }
 
+  // Career cutoffs are fixed even during a shortened or unfinished season.
+  const twoSeasonPA = 2 * Math.round(162 * 3.1);
+  let careerIP = 324;
   const rateRecords = {
     'OPS+': {
-      filter: 'ops', qualified: true, all: '不限打席',
+      filter: 'ops', seasonQualified: true, all: '不限打席',
       unit: 'PA', volume: (r) => r.PA, display: (r) => r.PA,
-      qualifies: (r) => r.y ? r.qualifiedBat : r.PA >= 200,
+      careerEligible: (r) => r.PA >= twoSeasonPA,
+      seasonEligible: (r) => r.qualifiedBat,
+      careerControls: () => desc('生涯至少 1,004 打席（每季 502 打席 × 2 季）。'),
       note: '生涯 OPS+ 的聯盟基準依各季打席數加權。本隊只計效力期間，全聯盟合併各隊成績。',
-      minimum: '生涯至少 200 打席，單季按球隊場次 × 3.1 打席四捨五入。',
+      minimum: '單季按球隊場次 × 3.1 打席四捨五入。',
     },
     'ERA+': {
-      filter: 'era', qualified: true, all: '不限局數',
+      filter: 'era', seasonQualified: true, all: '不限局數',
       unit: 'IP', volume: (r) => r.O, display: (r) => Season.innings(r.O),
-      qualifies: (r) => r.y ? r.qualifiedPitch : r.O >= 150,
+      careerEligible: (r) => r.O > careerIP * 3,
+      seasonEligible: (r) => r.qualifiedPitch,
+      careerControls: () => buttons({ full: '超過 324 局', short: '超過 50 局' }, 'careerIP', careerIP === 324 ? 'full' : 'short'),
       note: '生涯 ERA+ 的聯盟基準依各季投球局數加權。本隊只計效力期間，全聯盟合併各隊成績。',
-      minimum: '生涯至少 50 局，單季投球局數至少須達球隊已賽場次。',
+      minimum: '單季投球局數至少須達球隊已賽場次。',
     },
   };
 
-  function recordCard(title, rows, n = 25) {
+  function recordCard(title, rows, career, n = 25) {
     const rate = rateRecords[stat];
+    let controls = '';
+    if (rate) {
+      controls = career
+        ? rate.careerControls()
+        : buttons({ qualified: '只看達標球員', all: rate.all }, rate.filter, rate.seasonQualified ? 'qualified' : 'all') +
+          (rate.seasonQualified ? desc(rate.minimum) : '');
+    }
     const clean = rate
-      ? rows.filter((r) => Number.isFinite(r[stat]) && (!rate.qualified || rate.qualifies(r)))
+      ? rows.filter((r) => Number.isFinite(r[stat]) &&
+          (career ? rate.careerEligible(r) : !rate.seasonQualified || rate.seasonEligible(r)))
       : rows.filter((r) => (r[stat] || 0) > 0);
     if (rate && !clean.length) {
-      return card(title + ' · ' + stat, desc(rate.qualified ? '尚無符合門檻的球員。' : '目前尚無紀錄。'));
+      const empty = career || rate.seasonQualified ? '尚無符合門檻的球員。' : '目前尚無紀錄。';
+      return card(title + ' · ' + stat, controls + desc(empty));
     }
     const topRows = clean.length ? clean : rows;
     const top3 = topRows.slice(0, 3);
@@ -840,7 +856,7 @@ const Front = (() => {
       ) +
       '</details>';
 
-    return card(title + ' · ' + labels[stat], podium + raceBars + fullTable);
+    return card(title + ' · ' + labels[stat], controls + podium + raceBars + fullTable);
   }
 
   function clubPage(m, all) {
@@ -1132,14 +1148,10 @@ const Front = (() => {
       return (
         toggle +
         buttons(labels, 'stat', stat) +
-        (rate
-          ? buttons({ qualified: '只看達標球員', all: rate.all }, rate.filter, rate.qualified ? 'qualified' : 'all') +
-            desc(rate.note) +
-            (rate.qualified ? desc(rate.minimum) : '')
-          : '') +
+        (rate ? desc(rate.note) : '') +
         grid(
-          recordCard('生涯累積', all.filter((r) => r.t === t).sort(sort), 25) +
-            recordCard('單季紀錄 · 分隊計', m.lines.filter((r) => t === 'all' || r.t === t).sort(sort), 25),
+          recordCard('生涯累積', all.filter((r) => r.t === t).sort(sort), true) +
+            recordCard('單季紀錄 · 分隊計', m.lines.filter((r) => t === 'all' || r.t === t).sort(sort), false),
         )
       );
     }
@@ -1690,8 +1702,9 @@ const Front = (() => {
       scope = 'team';
       return staffCmd('z-nav-museum');
     }
-    if (['page', 'stat', 'scope', 'ops', 'era', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
-      if (op === 'ops' || op === 'era') rateRecords[op === 'era' ? 'ERA+' : 'OPS+'].qualified = arg === 'qualified';
+    if (['page', 'stat', 'scope', 'ops', 'era', 'careerIP', 'year', 'awardScope', 'awardType', 'entryKind'].includes(op)) {
+      if (op === 'ops' || op === 'era') rateRecords[op === 'era' ? 'ERA+' : 'OPS+'].seasonQualified = arg === 'qualified';
+      if (op === 'careerIP') careerIP = arg === 'short' ? 50 : 324;
       if (op === 'page' && arg === 'honors') {
         awardScope = 'team';
         awardType = 'all';
