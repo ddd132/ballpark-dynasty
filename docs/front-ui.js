@@ -741,20 +741,21 @@ const Front = (() => {
   let careerIP = 324;
   const rateRecords = {
     'OPS+': {
-      filter: 'ops', seasonQualified: true, all: '不限打席',
+      filter: 'ops', seasonQualified: true, all: '單季不限打席',
       unit: 'PA', volume: (r) => r.PA, display: (r) => r.PA,
       careerEligible: (r) => r.PA >= twoSeasonPA,
       seasonEligible: (r) => r.qualifiedBat,
-      careerControls: () => desc('生涯至少 1,004 打席（每季 502 打席 × 2 季）。'),
+      careerControls: () => '<p><strong>' + esc('生涯至少 1,004 打席（每季 502 打席 × 2 季）。') + '</strong></p>',
       note: '生涯 OPS+ 的聯盟基準依各季打席數加權。本隊只計效力期間，全聯盟合併各隊成績。',
       minimum: '單季按球隊場次 × 3.1 打席四捨五入。',
     },
     'ERA+': {
-      filter: 'era', seasonQualified: true, all: '不限局數',
+      filter: 'era', seasonQualified: true, all: '單季不限局數',
       unit: 'IP', volume: (r) => r.O, display: (r) => Season.innings(r.O),
       careerEligible: (r) => r.O > careerIP * 3,
       seasonEligible: (r) => r.qualifiedPitch,
-      careerControls: () => buttons({ full: '超過 324 局', short: '超過 50 局' }, 'careerIP', careerIP === 324 ? 'full' : 'short'),
+      careerControls: () => buttons({ full: '超過 324 局', short: '超過 50 局' }, 'careerIP', careerIP === 324 ? 'full' : 'short') +
+        desc(careerIP === 324 ? '生涯至少投滿 324 局又 1 出局。' : '生涯至少投滿 50 局又 1 出局。'),
       note: '生涯 ERA+ 的聯盟基準依各季投球局數加權。本隊只計效力期間，全聯盟合併各隊成績。',
       minimum: '單季投球局數至少須達球隊已賽場次。',
     },
@@ -766,7 +767,7 @@ const Front = (() => {
     if (rate) {
       controls = career
         ? rate.careerControls()
-        : buttons({ qualified: '只看達標球員', all: rate.all }, rate.filter, rate.seasonQualified ? 'qualified' : 'all') +
+        : buttons({ qualified: '單季達標', all: rate.all }, rate.filter, rate.seasonQualified ? 'qualified' : 'all') +
           (rate.seasonQualified ? desc(rate.minimum) : '');
     }
     const clean = rate

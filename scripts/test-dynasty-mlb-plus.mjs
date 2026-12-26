@@ -423,3 +423,35 @@ assert.ok(careerBoard().includes('尚無符合門檻的球員。') && careerBoar
 ctx.Front.command('f-careerIP-short');
 assert.deepEqual(careerArms(), ['Arm23', 'Arm24']);
 console.log('PASS 13: empty career leaderboard can switch to the over-50 IP filter');
+
+// 14. Earned runs count even when a pitcher recorded no outs for one team.
+const shortStint = structuredClone(s2000);
+shortStint.byTeam.NYA.stats[3] = armLine(0, 4);
+const correctERA = 27 * (80 + 360 + 4) / (600 + 1800);
+assert.equal(ctx.mlbAvg6(shortStint).era, correctERA);
+const testWorld = { ...world, season: shortStint, archive: {} };
+ctx.w = testWorld;
+const book = ctx.museum(testWorld, TeamHall);
+book.add(shortStint);
+const clubIndex = Math.round(100 * correctERA / (27 * 80 / 600));
+const leagueIndex = Math.round(100 * correctERA / (27 * 84 / 600));
+assert.equal(book.totals.get('LAN/3')['ERA+'], clubIndex);
+assert.equal(book.totals.get('all/3')['ERA+'], leagueIndex);
+assert.equal(ctx.playerCareerMetrics(testWorld.ps[1], 'P').career.rates['ERA+'], leagueIndex);
+assert.ok(ctx.stats6Career('ALL', 'pitch').includes('>' + leagueIndex + '</span>'));
+assert.equal(book.lines.find(r => r.id === 3 && r.t === 'NYA')['ERA+'], null);
+console.log('PASS 14: league ERA includes earned runs from zero-out appearances across clubs');
+
+// 15. The season controls must never disable the career minima.
+ctx.Front.command('f-careerOps');
+while (queue.length) await queue.shift()();
+assert.ok(careerBoard().includes('1,004 打席') && !careerBoard().includes('不限打席'));
+assert.ok(seasonBoard().includes('單季不限打席'));
+ctx.Front.command('f-careerEra');
+assert.ok(seasonBoard().includes('單季不限局數') && !careerBoard().includes('不限局數'));
+for (const [choice, min] of [['full', 324], ['short', 50]]) {
+  ctx.Front.command('f-careerIP-' + choice);
+  assert.ok(careerBoard().includes('生涯至少投滿 ' + min + ' 局又 1 出局。'));
+  assert.equal(careerBoard().includes('Ace Arm'), min === 50);
+}
+console.log('PASS 15: career thresholds remain visible and separate from single-season filters');

@@ -110,3 +110,24 @@ async function calculate(action){
   })
  }finally{worker?.terminate()}
 }
+
+// A restored mobile tab may retain an older leaderboard. Never reload a live save.
+(function watchVersion() {
+  const notice = document.getElementById('versionNotice');
+  const version = Number(document.querySelector('.ver')?.textContent.match(/^v(\d+)$/)?.[1]);
+  if (!notice || !version) return;
+  let checked = 0;
+  async function check() {
+    if (document.hidden || !notice.hidden || Date.now() - checked < 60000) return;
+    checked = Date.now();
+    try {
+      const res = await fetch('./index.html?version-check=' + checked, { cache: 'no-store', mode: 'same-origin' });
+      if (!res.ok) return;
+      const latest = (await res.text()).match(/<small class="ver">v(\d+)<\/small>/);
+      if (latest && Number(latest[1]) > version) notice.hidden = false;
+    } catch { /* An offline session can continue without a version check. */ }
+  }
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('pageshow', check);
+  check();
+})();

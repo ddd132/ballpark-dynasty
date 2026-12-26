@@ -20,7 +20,8 @@ function mlbAvg6(s){
   for(const a of Object.values(club.stats||{})){
    const b=a.bat,p=a.pitch;
    if(b?.PA){H+=b.H||0;d+=b['2B']||0;tr+=b['3B']||0;hr+=b.HR||0;bb+=b.BB||0;hbp+=b.HBP||0;ab+=b.AB||0;sf+=b.SF||0}
-   if(p?.O){er+=p.ER||0;outs+=p.O||0}
+   // An appearance with no outs can still contribute earned runs to league ERA.
+   if(p){er+=p.ER||0;outs+=p.O||0}
   }
  }
  const obpDen=ab+bb+hbp+sf;
